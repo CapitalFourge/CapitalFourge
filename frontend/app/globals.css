@@ -335,8 +335,14 @@
     border-spacing: 0;
   }
 
+  /* Alineación por defecto con especificidad 0 (:where) para que text-right en un th la sobrescriba
+     y el encabezado quede sobre sus valores. */
+  :where(.data-table th) {
+    text-align: left;
+  }
+
   .data-table th {
-    @apply px-4 py-2.5 text-left text-[11px] font-medium uppercase tracking-[0.08em] whitespace-nowrap;
+    @apply px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.08em] whitespace-nowrap;
     color: var(--text-3);
     border-bottom: 1px solid var(--line);
   }

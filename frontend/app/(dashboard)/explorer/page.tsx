@@ -74,7 +74,7 @@ type SortState = { key: SortKey; dir: "asc" | "desc" };
 function SortHeader({ k, label, align = "right", sort, onSort }: { k: SortKey; label: string; align?: "left" | "right"; sort: SortState; onSort: (k: SortKey) => void }) {
   return (
     <th className={align === "right" ? "text-right" : undefined} aria-sort={sort.key === k ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
-      <button type="button" onClick={() => onSort(k)} className={cn("inline-flex items-center gap-1 uppercase hover:text-slate-200", sort.key === k && "text-slate-200")}>
+      <button type="button" onClick={() => onSort(k)} className={cn("inline-flex items-center gap-1 uppercase hover:text-slate-200", align === "right" && "flex-row-reverse", sort.key === k && "text-slate-200")}>
         {label}
         {sort.key === k && (sort.dir === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />)}
       </button>

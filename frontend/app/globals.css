@@ -420,8 +420,19 @@
     animation: ticker 70s linear infinite;
   }
 
-  .ticker-wrap:hover .ticker-track {
+  .ticker-track-reverse {
+    animation: ticker 80s linear infinite reverse;
+  }
+
+  .ticker-wrap:hover .ticker-track,
+  .ticker-wrap:hover .ticker-track-reverse {
     animation-play-state: paused;
+  }
+
+  /* Velas del fondo del hero: suben y bajan en ola */
+  .candle {
+    transform-origin: bottom;
+    animation: candle-breathe 3.2s ease-in-out infinite alternate;
   }
 
   .scrollbar-subtle {
@@ -445,6 +456,15 @@
   }
   100% {
     transform: translateX(-50%);
+  }
+}
+
+@keyframes candle-breathe {
+  0% {
+    transform: scaleY(0.55);
+  }
+  100% {
+    transform: scaleY(1);
   }
 }
 

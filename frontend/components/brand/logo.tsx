@@ -1,49 +1,37 @@
+/* eslint-disable @next/next/no-img-element -- el logo es un SVG vectorial: <img> lo pinta nítido sin optimizador */
 import { useId } from "react";
 
 import { cn } from "@/lib/utils";
 
 /**
- * Marca de Capital Fourge: un yunque (la forja) con tres barras que suben (el capital).
- * Vectorial e inline: se ve nítida a cualquier tamaño, desde el favicon hasta el hero.
- * El mismo dibujo vive en public/brand/mark.svg para usos fuera de React.
+ * Marca original de Capital Fourge (yunque + barras de crecimiento), en vectorial.
+ * Trazos tomados de public/logo.svg; también existe como archivo en public/brand/mark.svg.
  */
 export function LogoMark({ className, title }: { className?: string; title?: string }) {
   const gid = useId().replace(/:/g, "");
   return (
-    <svg viewBox="0 0 64 64" fill="none" className={className} role={title ? "img" : undefined} aria-hidden={title ? undefined : true}>
+    <svg viewBox="-4 -2 270 168" fill="none" className={className} role={title ? "img" : undefined} aria-hidden={title ? undefined : true}>
       {title && <title>{title}</title>}
       <defs>
-        <linearGradient id={`cf-g-${gid}`} x1="0" y1="13" x2="0" y2="51" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#72F4C2" />
-          <stop offset="1" stopColor="#14A08A" />
+        <linearGradient id={`cf-g-${gid}`} x1="0" y1="163" x2="0" y2="1" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#81C5A8" />
+          <stop offset=".86" stopColor="#58BBAF" />
         </linearGradient>
       </defs>
       <g fill={`url(#cf-g-${gid})`}>
-        <path d="M3 17.6C9.5 15 14.5 14 21 14h38v7.5H35.5c-3.6 0-5.8 2.7-5.8 6.3V39.5c0 2.6 2.4 4.4 6.3 5V50H12v-5.5c3.9-.6 6.3-2.4 6.3-5V27.8c0-3.4-2.2-5.7-5.6-6.2C9 21 5.7 19.8 3 17.6Z" />
-        <rect x="39" y="40" width="5" height="10" rx="1" />
-        <rect x="46" y="33" width="5" height="17" rx="1" />
-        <rect x="53" y="26" width="5" height="24" rx="1" />
+        <path d="M262.16,1v20.19c-7.27,3.5-15.25,5.64-22.67,9.02-7.42,3.38-16.03,8.21-22.06,13.71-9.33,8.52-11.7,22.64-18.62,32.99l-79.63,50.93-.37,34.13c-.11.24-.93,1.03-1.01,1.03h-45.23v-30.92c14.14-5.36,27.78-14.93,36.4-27.48,10.98-15.99,13.47-37.29-7.43-45.94-9.32-3.86-19.01-3.03-28.7-4C44.93,51.86,12.77,40.07,0,13.27l86.87-.52c.94-3.96-.11-7.75,0-11.75h175.29Z" />
+        <polygon points="243.25 62.33 243.25 163 221.28 163 221.28 75.61 222.97 75.03 243.25 62.33" />
+        <path d="M212.08,82.26v80.74h-21.46v-67.71c7.19-4.24,13.94-9.47,21.46-13.03Z" />
+        <polygon points="181.42 101.68 181.42 163 159.95 163 159.95 114.45 181.42 101.68" />
+        <polygon points="128.78 134.64 150.75 121.1 150.75 163 128.78 163 128.78 134.64" />
       </g>
     </svg>
   );
 }
 
-const SIZES = {
-  sm: { mark: "h-7 w-7", text: "text-[15px]", gap: "gap-2" },
-  md: { mark: "h-8 w-8", text: "text-[17px]", gap: "gap-2.5" },
-  lg: { mark: "h-10 w-10", text: "text-xl", gap: "gap-3" },
-} as const;
+const HEIGHTS = { sm: "h-7", md: "h-8", lg: "h-10", xl: "h-14" } as const;
 
-export function Logo({ size = "md", className, wordmark = true }: { size?: keyof typeof SIZES; className?: string; wordmark?: boolean }) {
-  const s = SIZES[size];
-  return (
-    <span className={cn("inline-flex items-center", s.gap, className)}>
-      <LogoMark className={cn(s.mark, "shrink-0")} title={wordmark ? undefined : "Capital Fourge"} />
-      {wordmark && (
-        <span className={cn("font-semibold leading-none tracking-[-0.02em] text-white", s.text)}>
-          Capital<span className="text-[var(--brand)]"> Fourge</span>
-        </span>
-      )}
-    </span>
-  );
+/** Logo completo (marca + CAPITAL / FOURGE), vectorial desde public/brand/logo-full.svg. */
+export function Logo({ size = "md", className }: { size?: keyof typeof HEIGHTS; className?: string }) {
+  return <img src="/brand/logo-full.svg" alt="Capital Fourge" className={cn("block w-auto select-none", HEIGHTS[size], className)} draggable={false} />;
 }

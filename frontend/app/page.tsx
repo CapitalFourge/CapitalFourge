@@ -1,11 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
+import { useEffect, useState } from "react";
 import { ArrowRight, ArrowUpRight, FlaskConical } from "lucide-react";
 
 import { Logo } from "@/components/brand/logo";
+import { AnimatedNumber } from "@/components/landing/animated-number";
 import { HeroTerminal } from "@/components/landing/hero-terminal";
+import { MarketBackdrop } from "@/components/landing/market-backdrop";
+import { WhatIf } from "@/components/landing/what-if";
 import { ASSET_CLASS_COLORS } from "@/lib/format";
 import { enterDemo } from "@/lib/mocks";
 import { cn } from "@/lib/utils";
@@ -103,6 +107,36 @@ const MARKETS = [
   { cls: "Materias primas" as const, label: "Materias primas", symbols: ["GC=F", "CL=F"] },
 ];
 
+const WORDS = [
+  { text: "acciones", color: "#6aa7ee" },
+  { text: "cripto", color: "#f08a5d" },
+  { text: "oro", color: "#e0b341" },
+  { text: "divisas", color: "#a79df0" },
+];
+
+const HERO_STATS = [
+  { v: 4, f: (n: number) => Math.round(n).toString(), l: "clases de activo" },
+  { v: 0, f: (n: number) => `$${Math.round(n)}`, l: "de riesgo real" },
+  { v: 24, f: (n: number) => `${Math.round(n)}/7`, l: "mercado cripto" },
+];
+
+const TAPE: { s: string; n: string; c: keyof typeof ASSET_CLASS_COLORS }[] = [
+  { s: "AAPL", n: "Apple", c: "Acciones" },
+  { s: "BTC-USD", n: "Bitcoin", c: "Cripto" },
+  { s: "NVDA", n: "NVIDIA", c: "Acciones" },
+  { s: "GC=F", n: "Oro", c: "Materias primas" },
+  { s: "EC", n: "Ecopetrol", c: "Acciones" },
+  { s: "ETH-USD", n: "Ethereum", c: "Cripto" },
+  { s: "EURUSD=X", n: "Euro / Dólar", c: "Divisas" },
+  { s: "MSFT", n: "Microsoft", c: "Acciones" },
+  { s: "CL=F", n: "Petróleo WTI", c: "Materias primas" },
+  { s: "CIB", n: "Bancolombia", c: "Acciones" },
+  { s: "SOL-USD", n: "Solana", c: "Cripto" },
+  { s: "USDCOP=X", n: "Dólar / Peso", c: "Divisas" },
+  { s: "SPY", n: "S&P 500 ETF", c: "Acciones" },
+  { s: "TSLA", n: "Tesla", c: "Acciones" },
+];
+
 const LEADERS = [
   { name: "HODL", tags: "BTC · ETH", perf: 16.73 },
   { name: "Crecimiento Tecnológico", tags: "NVDA · MSFT · AAPL", perf: 4.12 },
@@ -111,6 +145,26 @@ const LEADERS = [
 
 export default function Home() {
   const reduce = useReducedMotion();
+  const [word, setWord] = useState(0);
+  useEffect(() => {
+    if (reduce) return;
+    const t = setInterval(() => setWord((w) => (w + 1) % WORDS.length), 2200);
+    return () => clearInterval(t);
+  }, [reduce]);
+
+  // Foco de luz del hero que sigue al cursor.
+  const px = useMotionValue(70);
+  const py = useMotionValue(10);
+  const spx = useSpring(px, { stiffness: 60, damping: 20 });
+  const spy = useSpring(py, { stiffness: 60, damping: 20 });
+  const spotlight = useMotionTemplate`radial-gradient(520px circle at ${spx}% ${spy}%, rgba(62,224,161,0.10), transparent 70%)`;
+  const onSpot = (e: React.MouseEvent<HTMLElement>) => {
+    if (reduce) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    px.set(((e.clientX - r.left) / r.width) * 100);
+    py.set(((e.clientY - r.top) / r.height) * 100);
+  };
+
   const enter = (delay: number) =>
     reduce ? {} : { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.6, ease: EASE, delay } };
 
@@ -140,46 +194,104 @@ export default function Home() {
       </header>
 
       {/* Hero */}
-      <section className="relative">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-[640px] bg-[radial-gradient(60%_60%_at_70%_0%,rgba(62,224,161,0.09),transparent_70%)]" />
+      <section className="relative overflow-hidden" onMouseMove={onSpot}>
+        {/* foco de luz que sigue al cursor */}
+        <motion.div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: spotlight }} />
         <div className="pointer-events-none absolute inset-0 bg-grid opacity-60" />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pb-24 pt-16 sm:px-8 lg:grid-cols-[1fr_1.05fr] lg:pb-32 lg:pt-24">
+        <MarketBackdrop />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-16 px-5 pb-28 pt-14 sm:px-8 lg:grid-cols-[1fr_1.05fr] lg:pb-36 lg:pt-20">
           <div>
             <motion.p {...enter(0)} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-xs text-slate-300">
               <span className="status-dot-live" /> Simulador de inversión con precios de Yahoo Finance
             </motion.p>
-            <motion.h1 {...enter(0.08)} className="mt-6 text-[40px] font-semibold leading-[1.05] tracking-[-0.035em] text-white sm:text-[56px]">
-              Practica con dinero ficticio antes de invertir el tuyo.
+            <motion.h1 {...enter(0.08)} className="mt-6 text-[40px] font-semibold leading-[1.06] tracking-[-0.035em] text-white sm:text-[56px]">
+              Invierte en{" "}
+              <span className="relative block h-[1.12em] overflow-hidden">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={WORDS[word].text}
+                    initial={reduce ? false : { y: "105%" }}
+                    animate={{ y: "0%" }}
+                    exit={{ y: "-105%" }}
+                    transition={{ duration: 0.38, ease: EASE }}
+                    className="block pb-[0.08em]"
+                    style={{ color: WORDS[word].color }}
+                  >
+                    {WORDS[word].text}
+                  </motion.span>
+                </AnimatePresence>
+              </span>
+              sin arriesgar tu dinero.
             </motion.h1>
             <motion.p {...enter(0.16)} className="mt-6 max-w-[34rem] text-[17px] leading-relaxed text-slate-400">
-              Arma portafolios con acciones, cripto, divisas y materias primas, opera a precio de mercado y descubre qué estrategia te funciona sin perder un peso.
+              Recarga dinero de práctica, arma portafolios y opera a precio de mercado. Cuando sepas qué estrategia te funciona, ya habrás cometido los errores gratis.
             </motion.p>
             <motion.div {...enter(0.24)} className="mt-9 flex flex-wrap items-center gap-3">
-              <Link href="/register" className="btn-primary group h-11 px-5">
-                Crear cuenta gratis
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              <Link href="/register" className="btn-primary group relative h-12 overflow-hidden px-6 text-[15px] shadow-[0_10px_40px_-10px_rgba(62,224,161,0.6)]">
+                <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
+                Empieza gratis
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </Link>
               {SHOW_DEMO && (
-                <button type="button" onClick={startDemo} className="btn-secondary h-11 px-5">
+                <button type="button" onClick={startDemo} className="btn-secondary h-12 px-6 text-[15px]">
                   <FlaskConical className="h-4 w-4 text-amber-300" />
-                  Probar la demo
+                  Ver la demo en vivo
                 </button>
               )}
             </motion.div>
-            {SHOW_DEMO && (
-              <motion.p {...enter(0.3)} className="mt-4 text-xs text-slate-500">
-                La demo no pide registro y guarda los datos solo en tu navegador.
-              </motion.p>
-            )}
+            <motion.dl {...enter(0.32)} className="mt-12 grid max-w-md grid-cols-3 gap-6 border-t border-white/[0.07] pt-6">
+              {HERO_STATS.map((st) => (
+                <div key={st.l}>
+                  <dt className="sr-only">{st.l}</dt>
+                  <dd className="num text-2xl font-semibold text-white">
+                    <AnimatedNumber value={st.v} from={0} format={st.f} duration={1.4} />
+                  </dd>
+                  <dd className="mt-0.5 text-xs text-slate-500">{st.l}</dd>
+                </div>
+              ))}
+            </motion.dl>
           </div>
 
           <motion.div
-            initial={reduce ? false : { opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: EASE, delay: 0.15 }}
+            initial={reduce ? false : { opacity: 0, y: 30, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.9, ease: EASE, delay: 0.15 }}
           >
             <HeroTerminal />
           </motion.div>
+        </div>
+      </section>
+
+      {/* Cinta de activos */}
+      <section aria-label="Activos disponibles" className="relative border-y border-white/[0.06] bg-[var(--ink-1)] py-5">
+        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-[var(--ink-1)] to-transparent" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-[var(--ink-1)] to-transparent" />
+        {[TAPE, [...TAPE].reverse()].map((row, r) => (
+          <div key={r} className={cn("ticker-wrap overflow-hidden", r === 1 && "mt-3")}>
+            <div className={cn("flex w-max gap-3", r === 0 ? "ticker-track" : "ticker-track-reverse")}>
+              {[...row, ...row].map((t, i) => (
+                <span key={`${t.s}-${i}`} aria-hidden={i >= row.length} className="flex items-center gap-2.5 rounded-lg border border-white/[0.07] bg-[var(--ink-0)] px-3.5 py-2">
+                  <span className="h-2 w-2 rounded-full" style={{ background: ASSET_CLASS_COLORS[t.c] }} />
+                  <span className="ticker-sym text-white">{t.s}</span>
+                  <span className="text-xs text-slate-500">{t.n}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
+      </section>
+
+      {/* ¿Y si hubieras invertido? */}
+      <section className="border-b border-white/[0.06]">
+        <div className="mx-auto max-w-6xl px-5 py-24 sm:px-8">
+          <Reveal className="max-w-2xl">
+            <p className="text-sm font-medium text-[var(--brand)]">Juega con el tiempo</p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-[-0.025em] text-white sm:text-[40px] sm:leading-[1.1]">¿Y si hubieras invertido hace un año?</h2>
+            <p className="mt-4 text-[17px] leading-relaxed text-slate-400">Elige un monto, un activo y un plazo, y mira el resultado al instante.</p>
+          </Reveal>
+          <Reveal className="mt-12" delay={0.1}>
+            <WhatIf />
+          </Reveal>
         </div>
       </section>
 

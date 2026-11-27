@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { ApolloClient, InMemoryCache, createHttpLink, TypePolicies } from "@apollo/client";
 import { setContext } from "@apollo/client/link/context";
 import { setAuthCookie } from "@/lib/auth-cookie";
+import { createMockLink, isDemoMode } from "@/lib/mocks";
 
 const getGraphQLUri = () => {
   if (typeof window !== "undefined") {
@@ -86,7 +87,7 @@ export const typePolicies: TypePolicies = {
 
 export function makeClient() {
   return new ApolloClient({
-    link: authLink.concat(httpLink),
+    link: isDemoMode() ? createMockLink() : authLink.concat(httpLink),
     cache: new InMemoryCache({
       typePolicies,
     }),

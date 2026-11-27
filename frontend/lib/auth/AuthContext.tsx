@@ -1,5 +1,6 @@
 "use client";
 
+import "@/lib/mocks"; // instala el mock REST antes de validar la sesión cuando el modo demo está activo
 import { createContext, useContext, useEffect, useState, useCallback, useRef, ReactNode } from "react";
 
 interface User {

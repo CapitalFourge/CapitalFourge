@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
+import { Logo } from "@/components/brand/logo";
 import { usePathname } from "next/navigation";
 import {
   Twitter,
@@ -24,13 +24,7 @@ export function Footer() {
         <div className="grid gap-8 md:grid-cols-4">
           <div className="md:col-span-2">
             <Link href="/" className="inline-flex items-center">
-              <Image
-                src="/icon.png"
-                alt="Capital Fourge"
-                width={180}
-                height={50}
-                className="h-16 w-auto max-w-[180px] object-contain block leading-none"
-              />
+              <Logo size="lg" />
             </Link>
             <p className="mt-4 max-w-sm text-sm leading-7 text-slate-400">
               Empoderando a las personas para aprender, practicar y dominar la

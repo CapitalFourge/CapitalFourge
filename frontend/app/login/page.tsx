@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
+import { Logo } from "@/components/brand/logo";
 import { motion } from "framer-motion";
 import { ArrowRight, FlaskConical, Loader2, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -55,13 +55,7 @@ export default function LoginPage() {
         <section className="flex flex-col justify-between border-b border-white/10 p-8 lg:border-b-0 lg:border-r lg:p-12">
           <div>
             <Link href="/" className="inline-flex items-center gap-3">
-              <Image
-                src="/icon.png"
-                alt="Capital Fourge"
-                width={120}
-                height={30}
-                className="h-10 w-[120px] object-contain sm:h-16 sm:w-[180px]"
-              />
+              <Logo size="lg" />
             </Link>
 
             <motion.div initial={{ opacity: 0, x: -18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.55 }} className="mt-14 max-w-xl">

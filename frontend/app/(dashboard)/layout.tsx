@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { gql, useQuery } from "@apollo/client";
@@ -22,6 +21,7 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { Logo } from "@/components/brand/logo";
 import { WelcomeDialog } from "@/components/ui/welcome-dialog";
 import { useClientValue, useIsClient } from "@/lib/use-client";
 import { useAuth } from "@/lib/auth/AuthContext";
@@ -72,8 +72,8 @@ function isActive(pathname: string, href: string) {
 
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
-    <Link href="/dashboard" className="flex items-center gap-2.5" aria-label="Capital Fourge, ir al resumen">
-      <Image src="/icon.png" alt="" width={120} height={34} className={cn("w-auto object-contain", compact ? "h-8" : "h-10")} priority />
+    <Link href="/dashboard" className="flex items-center" aria-label="Capital Fourge, ir al resumen">
+      <Logo size={compact ? "sm" : "md"} />
     </Link>
   );
 }

@@ -16,8 +16,8 @@ export const metadata: Metadata = {
   title: "Capital Fourge | Where Financial Knowledge Takes Shape",
   description: "Aprende conceptos financieros, prueba estrategias en un entorno sin riesgo y construye confianza antes de invertir dinero real.",
   icons: {
-    icon: "/icon.png",
-    apple: "/icon.png",
+    icon: [{ url: "/brand/favicon.svg", type: "image/svg+xml" }, { url: "/brand/icon-192.png", sizes: "192x192", type: "image/png" }],
+    apple: "/brand/apple-touch-icon.png",
   },
 };
 

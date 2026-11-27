@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#0A0F17"/>
+  <g transform="translate(6.4 6.4) scale(0.8)">
+  <defs>
+    <linearGradient id="cf-mark-g" x1="0" y1="13" x2="0" y2="51" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#72F4C2"/>
+      <stop offset="1" stop-color="#14A08A"/>
+    </linearGradient>
+  </defs>
+  <g fill="url(#cf-mark-g)">
+    <path d="M3 17.6C9.5 15 14.5 14 21 14h38v7.5H35.5c-3.6 0-5.8 2.7-5.8 6.3V39.5c0 2.6 2.4 4.4 6.3 5V50H12v-5.5c3.9-.6 6.3-2.4 6.3-5V27.8c0-3.4-2.2-5.7-5.6-6.2C9 21 5.7 19.8 3 17.6Z"/>
+    <rect x="39" y="40" width="5" height="10" rx="1"/>
+    <rect x="46" y="33" width="5" height="17" rx="1"/>
+    <rect x="53" y="26" width="5" height="24" rx="1"/>
+  </g>
+</g></svg>

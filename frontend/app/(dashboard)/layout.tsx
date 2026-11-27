@@ -1,33 +1,59 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { gql, useQuery } from "@apollo/client";
 import {
   Compass,
+  FlaskConical,
   History,
   LayoutDashboard,
   LogOut,
+  Menu,
+  RotateCcw,
+  Search,
   Settings,
   ShieldCheck,
+  Trophy,
   Wallet,
+  X,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { useMemo } from "react";
-import { gql, useQuery } from "@apollo/client";
 import { WelcomeDialog } from "@/components/ui/welcome-dialog";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { HealthGate } from "@/components/health/HealthGate";
+import { CommandPalette, useCommandPaletteHotkey } from "@/components/shell/command-palette";
+import { TickerTape } from "@/components/shell/ticker-tape";
+import { MarketStatus } from "@/components/shell/market-status";
+import { exitDemo, isDemoMode, resetDemo } from "@/lib/mocks";
 
-const navigation = [
-  { href: "/dashboard", label: "Resumen", icon: LayoutDashboard },
-  { href: "/portfolio", label: "Portafolios", icon: Wallet },
-  { href: "/explorer", label: "Mercados", icon: Compass },
-  // { href: "/strategies", label: "Estrategias", icon: BarChart3 }, // PAUSADO - separar a workers Python
-  { href: "/transactions", label: "Movimientos", icon: History },
-  { href: "/settings", label: "Configuración", icon: Settings },
+type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
+
+const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
+  {
+    title: "Inversión",
+    items: [
+      { href: "/dashboard", label: "Resumen", icon: LayoutDashboard },
+      { href: "/portfolio", label: "Portafolios", icon: Wallet },
+      { href: "/explorer", label: "Mercados", icon: Compass },
+      // { href: "/strategies", label: "Estrategias", icon: BarChart3 }, // PAUSADO - separar a workers Python
+      { href: "/transactions", label: "Movimientos", icon: History },
+    ],
+  },
+  {
+    title: "Comunidad",
+    items: [{ href: "/leaderboard", label: "Ranking", icon: Trophy }],
+  },
+  {
+    title: "Cuenta",
+    items: [{ href: "/settings", label: "Configuración", icon: Settings }],
+  },
 ];
+
+const ADMIN_ITEM: NavItem = { href: "/admin", label: "Admin", icon: ShieldCheck };
 
 const ME_QUERY = gql`
   query GetMeForWelcome {
@@ -39,208 +65,264 @@ const ME_QUERY = gql`
   }
 `;
 
+function isActive(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function Brand({ compact = false }: { compact?: boolean }) {
+  return (
+    <Link href="/dashboard" className="flex items-center gap-2.5" aria-label="Capital Fourge, ir al resumen">
+      <Image src="/icon.png" alt="" width={120} height={34} className={cn("w-auto object-contain", compact ? "h-8" : "h-10")} priority />
+    </Link>
+  );
+}
+
+function SideNav({ items, pathname, onNavigate }: { items: { title: string; items: NavItem[] }[]; pathname: string; onNavigate?: () => void }) {
+  return (
+    <nav className="flex-1 space-y-6" aria-label="Navegación principal">
+      {items.map((group) => (
+        <div key={group.title}>
+          <p className="px-3 pb-2 text-[10px] font-medium uppercase tracking-[0.16em] text-slate-500">{group.title}</p>
+          <ul className="space-y-0.5">
+            {group.items.map((item) => {
+              const Icon = item.icon;
+              const active = isActive(pathname, item.href);
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    onClick={onNavigate}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
+                      active ? "bg-white/[0.06] text-white" : "text-slate-400 hover:bg-white/[0.03] hover:text-slate-100"
+                    )}
+                  >
+                    {active && <span className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-[var(--brand)]" />}
+                    <Icon className={cn("h-4 w-4", active ? "text-[var(--brand)]" : "text-slate-500 group-hover:text-slate-300")} />
+                    <span className="font-medium">{item.label}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+function DemoCard() {
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <div className="rounded-lg border border-amber-300/20 bg-amber-300/[0.06] p-3">
+      <div className="flex items-center gap-2 text-xs font-semibold text-amber-200">
+        <FlaskConical className="h-3.5 w-3.5" />
+        Modo demo
+      </div>
+      <p className="mt-1 text-[11px] leading-relaxed text-amber-100/70">Datos simulados guardados en este navegador. Nada llega al servidor.</p>
+      {confirming ? (
+        <div className="mt-2 flex gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              resetDemo();
+              window.location.reload();
+            }}
+            className="flex-1 rounded-md bg-amber-300 px-2 py-1 text-[11px] font-semibold text-amber-950"
+          >
+            Sí, reiniciar
+          </button>
+          <button type="button" onClick={() => setConfirming(false)} className="rounded-md px-2 py-1 text-[11px] text-amber-100/80 hover:bg-white/5">
+            Cancelar
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setConfirming(true)}
+          className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-200 hover:text-amber-100"
+        >
+          <RotateCcw className="h-3 w-3" /> Reiniciar datos de prueba
+        </button>
+      )}
+    </div>
+  );
+}
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { data, loading, error } = useQuery(ME_QUERY, { 
+  const { data, loading, error } = useQuery(ME_QUERY, {
     fetchPolicy: "cache-and-network",
     ssr: false,
   });
-  const { accessToken, isAuthenticated, logout: authLogout } = useAuth();
+  const { user, isAuthenticated, loading: authLoading, logout: authLogout } = useAuth();
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [demo, setDemo] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  useCommandPaletteHotkey(setPaletteOpen);
 
-  // During SSR with ssr:false, query doesn't run -> data=undefined, loading=false
-  // Render SAME structure as hydrated version (without Admin item) to avoid mismatch
+  useEffect(() => {
+    setDemo(isDemoMode());
+    setMounted(true);
+  }, []);
+  useEffect(() => setMobileNavOpen(false), [pathname]);
+
+  // Durante SSR la query no corre (ssr:false): renderizamos la misma estructura sin el ítem Admin.
   const isSSR = typeof window === "undefined";
   const isAdmin = !isSSR && data?.me?.role === "ADMIN";
-  
-  const allNavigation = isAdmin
-    ? [...navigation, { href: "/admin", label: "Admin", icon: ShieldCheck }]
-    : navigation;
+
+  const groups = isAdmin
+    ? NAV_GROUPS.map((g) => (g.title === "Cuenta" ? { ...g, items: [...g.items, ADMIN_ITEM] } : g))
+    : NAV_GROUPS;
 
   const handleLogout = () => {
     authLogout();
+    if (demo && process.env.NEXT_PUBLIC_USE_MOCKS !== "true") {
+      // Salir del demo exige recargar para que Apollo vuelva a apuntar al backend real.
+      exitDemo();
+      window.location.assign("/login");
+      return;
+    }
     router.push("/");
   };
 
-  // If not authenticated, redirect to login
-  if (!isSSR && !isAuthenticated && !loading) {
-    router.push("/login");
-    return null;
-  }
-
-  // If auth error (401), redirect to login
-  if (!isSSR && error) {
-    const isAuthError = 
-      (error.networkError && typeof error.networkError === 'object' && 'statusCode' in error.networkError && (error.networkError as { statusCode?: number }).statusCode === 401) ||
+  const isAuthError =
+    !!error &&
+    ((error.networkError &&
+      typeof error.networkError === "object" &&
+      "statusCode" in error.networkError &&
+      (error.networkError as { statusCode?: number }).statusCode === 401) ||
       error.message?.includes("Unauthorized") ||
-      error.message?.includes("401");
-    if (isAuthError) {
-      authLogout();
-      router.push("/login");
-      return null;
-    }
-  }
+      error.message?.includes("401"));
+  // Esperamos a que AuthContext termine de validar el token antes de decidir (antes se
+  // redirigía al login en cada recarga porque `isAuthenticated` es false mientras valida).
+  const mustLeave = !authLoading && (!isAuthenticated || isAuthError);
 
-  // Render skeleton/placeholder during SSR or initial load
-  if (isSSR || loading) {
-    return (
-      <HealthGate>
-        <div className="min-h-screen bg-dashboard">
-          <div className="pointer-events-none fixed inset-0 bg-grid opacity-20" />
-          <div className="relative mx-auto flex min-h-screen max-w-[1700px] gap-6 px-4 py-4 sm:px-6 lg:px-8">
-            <aside className="hidden w-[290px] shrink-0 lg:block">
-              <div className="sticky top-4 flex h-[calc(100vh-2rem)] flex-col rounded-[2rem] border border-white/10 bg-slate-950/55 p-5 backdrop-blur-2xl">
-                <div className="flex items-center justify-center border-b border-white/10 pb-5">
-                  <Link href="/dashboard">
-                    <Image
-                      src="/icon.png"
-                      alt="Capital Fourge"
-                      width={180}
-                      height={50}
-                      className="h-16 w-auto max-w-[180px] object-contain block leading-none"
-                    />
-                  </Link>
-                </div>
-                <nav className="mt-6 flex-1 space-y-2">
-                  {navigation.map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        className={cn(
-                          "flex items-center gap-3 rounded-2xl px-4 py-3.5 text-sm transition duration-200",
-                          "text-slate-300 hover:bg-white/[0.06] hover:text-white"
-                        )}
-                      >
-                        <Icon className="h-4 w-4" />
-                        <span className="font-medium">{item.label}</span>
-                      </Link>
-                    );
-                  })}
-                </nav>
-              </div>
-            </aside>
-            <div className="flex min-w-0 flex-1 flex-col">
-              <main className="min-w-0 flex-1 rounded-[2rem] border border-white/8 bg-slate-950/28 p-4 backdrop-blur-xl sm:p-6 lg:p-7">
-                {children}
-              </main>
-            </div>
-          </div>
+  useEffect(() => {
+    if (!mustLeave) return;
+    if (isAuthError) authLogout();
+    router.replace("/login");
+  }, [mustLeave, isAuthError, authLogout, router]);
+
+  if (mustLeave) return null;
+
+  // `user` viene de localStorage: solo lo pintamos tras montar para no romper la hidratación.
+  const username = mounted ? (user?.username ?? "") : "";
+  const initials = username.slice(0, 2).toUpperCase() || "CF";
+
+  const sidebarFooter = (
+    <div className="space-y-3 border-t border-white/[0.06] pt-4">
+      {demo && <DemoCard />}
+      <div className="flex items-center gap-3 rounded-lg px-2 py-1.5">
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-emerald-300/30 to-sky-400/20 text-[11px] font-semibold text-white ring-1 ring-white/10">
+          {initials}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium text-white">{username || "Tu cuenta"}</p>
+          <p className="truncate text-[11px] text-slate-500">{mounted ? (user?.email ?? "") : ""}</p>
         </div>
-      </HealthGate>
-    );
-  }
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="rounded-md p-1.5 text-slate-500 transition hover:bg-rose-500/10 hover:text-rose-300"
+          aria-label="Cerrar sesión"
+          title="Cerrar sesión"
+        >
+          <LogOut className="h-4 w-4" />
+        </button>
+      </div>
+    </div>
+  );
 
   return (
     <HealthGate>
       <div className="min-h-screen bg-dashboard">
-        <div className="pointer-events-none fixed inset-0 bg-grid opacity-20" />
-        <div className="relative mx-auto flex min-h-screen max-w-[1700px] gap-6 px-4 py-4 sm:px-6 lg:px-8">
-          <aside className="hidden w-[290px] shrink-0 lg:block">
-            <div className="sticky top-4 flex h-[calc(100vh-2rem)] flex-col rounded-[2rem] border border-white/10 bg-slate-950/55 p-5 backdrop-blur-2xl">
-              <div className="flex items-center justify-center border-b border-white/10 pb-5">
-                <Link href="/dashboard">
-                  <Image
-                    src="/icon.png"
-                    alt="Capital Fourge"
-                    width={180}
-                    height={50}
-                    className="h-16 w-auto max-w-[180px] object-contain block leading-none"
-                  />
-                </Link>
-              </div>
-
-              <nav className="mt-6 flex-1 space-y-2">
-                {allNavigation.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
-
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className={cn(
-                        "flex items-center gap-3 rounded-2xl px-4 py-3.5 text-sm transition duration-200",
-                        isActive
-                          ? "bg-emerald-300 text-slate-950 shadow-[0_14px_40px_rgba(110,231,183,0.2)]"
-                          : "text-slate-300 hover:bg-white/[0.06] hover:text-white"
-                      )}
-                    >
-                      <Icon className="h-4 w-4" />
-                      <span className="font-medium">{item.label}</span>
-                    </Link>
-                  );
-                })}
-              </nav>
-
-              <div className="space-y-4 border-t border-white/10 pt-5">
-                <div className="rounded-[1.5rem] border border-white/10 bg-white/[0.03] p-4">
-                  <p className="text-xs uppercase tracking-[0.28em] text-slate-400">Tu cuenta</p>
-                  <p className="mt-2 text-lg font-semibold text-white">Lista para operar</p>
-                  <div className="mt-3 flex items-center gap-2 text-sm text-slate-300">
-                    <span className="status-dot" />
-                    Datos en tiempo real
-                  </div>
-                </div>
-
-                <button
-                  onClick={handleLogout}
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm font-medium text-slate-200 transition hover:bg-red-500/10 hover:text-red-200"
-                >
-                  <LogOut className="h-4 w-4" />
-                  Cerrar sesión
-                </button>
-              </div>
-            </div>
-          </aside>
-
-          <div className="flex min-w-0 flex-1 flex-col">
-            <div className="sticky top-4 z-20 mb-4 rounded-[1.5rem] border border-white/10 bg-slate-950/45 px-4 py-3 backdrop-blur-2xl lg:hidden">
-              <div className="flex items-center justify-between">
-                <Link href="/dashboard" className="flex justify-center">
-                  <Image
-                    src="/icon.png"
-                    alt="Capital Fourge"
-                    width={140}
-                    height={40}
-                    className="h-12 w-auto max-w-[140px] object-contain block leading-none"
-                  />
-                </Link>
-                 <button
-                   onClick={handleLogout}
-                   className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-slate-200"
-                 >
-                  Salir
-                </button>
-              </div>
-              <div className="flex gap-2 overflow-x-auto scrollbar-subtle">
-                {allNavigation.map((item) => {
-                  const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
-
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className={cn(
-                        "whitespace-nowrap rounded-full px-4 py-2 text-xs font-medium transition",
-                        isActive ? "bg-emerald-300 text-slate-950" : "bg-white/[0.05] text-slate-300"
-                      )}
-                    >
-                      {item.label}
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-
-            <main className="min-w-0 flex-1 rounded-[2rem] border border-white/8 bg-slate-950/28 p-4 backdrop-blur-xl sm:p-6 lg:p-7">
-              {children}
-            </main>
-            <WelcomeDialog />
+        {/* Sidebar escritorio */}
+        <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-white/[0.06] bg-[var(--ink-1)]/95 px-3 py-5 backdrop-blur lg:flex">
+          <div className="px-2 pb-6">
+            <Brand />
           </div>
+          <SideNav items={groups} pathname={pathname} />
+          {sidebarFooter}
+        </aside>
+
+        {/* Drawer móvil */}
+        {mobileNavOpen && (
+          <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menú">
+            <button className="absolute inset-0 bg-black/60" aria-label="Cerrar menú" onClick={() => setMobileNavOpen(false)} />
+            <div className="absolute inset-y-0 left-0 flex w-[min(280px,85vw)] flex-col border-r border-white/10 bg-[var(--ink-1)] px-3 py-5">
+              <div className="flex items-center justify-between px-2 pb-6">
+                <Brand compact />
+                <button onClick={() => setMobileNavOpen(false)} className="rounded-md p-1.5 text-slate-400 hover:bg-white/5" aria-label="Cerrar menú">
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <SideNav items={groups} pathname={pathname} onNavigate={() => setMobileNavOpen(false)} />
+              {sidebarFooter}
+            </div>
+          </div>
+        )}
+
+        <div className="lg:pl-[248px]">
+          {/* Barra superior */}
+          <header className="sticky top-0 z-20 border-b border-white/[0.06] bg-[var(--ink-0)]/85 backdrop-blur-xl" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
+            <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
+              <button
+                onClick={() => setMobileNavOpen(true)}
+                className="rounded-md p-1.5 text-slate-300 hover:bg-white/5 lg:hidden"
+                aria-label="Abrir menú"
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+              <div className="lg:hidden">
+                <Brand compact />
+              </div>
+              <button
+                type="button"
+                onClick={() => setPaletteOpen(true)}
+                className="ml-auto flex h-9 w-full max-w-md items-center gap-2 rounded-lg border border-white/10 bg-[var(--ink-1)] px-3 text-sm text-slate-500 transition hover:border-white/20 hover:text-slate-300 lg:ml-0"
+              >
+                <Search className="h-4 w-4" />
+                <span className="truncate">Buscar activos, portafolios…</span>
+                <span className="ml-auto hidden items-center gap-1 sm:flex">
+                  <span className="kbd">Ctrl</span>
+                  <span className="kbd">K</span>
+                </span>
+              </button>
+              <div className="ml-auto flex items-center gap-3">
+                <MarketStatus />
+                {demo && (
+                  <span className="hidden items-center gap-1.5 rounded-md border border-amber-300/25 bg-amber-300/10 px-2 py-1 text-[11px] font-semibold text-amber-200 sm:flex">
+                    <FlaskConical className="h-3 w-3" /> DEMO
+                  </span>
+                )}
+              </div>
+            </div>
+            <TickerTape />
+          </header>
+
+          <main className="mx-auto min-w-0 max-w-[1480px] px-4 py-6 sm:px-6 lg:py-8">{isSSR || authLoading || loading ? <PageSkeleton /> : children}</main>
+          <WelcomeDialog />
         </div>
+        <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       </div>
     </HealthGate>
+  );
+}
+
+function PageSkeleton() {
+  return (
+    <div className="space-y-6" aria-busy="true" aria-label="Cargando">
+      <div className="skeleton h-8 w-64" />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="skeleton h-24" />
+        ))}
+      </div>
+      <div className="skeleton h-80" />
+    </div>
   );
 }

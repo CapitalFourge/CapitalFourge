@@ -26,11 +26,17 @@ export function HealthGate({ children }: { children: ReactNode }) {
   const [health, setHealth] = useState<HealthCheck | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showDetails, setShowDetails] = useState(false);
-  const [trigger, setTrigger] = useState(() => (typeof window !== "undefined" ? 1 : 0));
+  // 0 en el servidor y en la hidratación; el primer chequeo se dispara tras montar (evita mismatch).
+  const [trigger, setTrigger] = useState(0);
   const cancelledRef = useRef(false);
 
   // Lazy initializers - avoid setState in effects
-  const [mounted, setMounted] = useState(() => typeof window !== "undefined");
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    setTrigger(1);
+  }, []);
 
   // Loading is derived from trigger state (0 = initial, >0 = checking or done)
   const loading = trigger > 0 && !health;

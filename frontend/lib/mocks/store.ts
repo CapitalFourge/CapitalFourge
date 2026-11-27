@@ -368,13 +368,13 @@ export function createLimitOrder(args: {
   const market = getLivePrice(sym);
   let locked = 0;
   if (args.type === "BUY_LIMIT") {
-    if (args.targetPrice >= market) throw new DemoError(`El precio límite de compra debe ser menor al precio de mercado (${market})`);
+    if (args.targetPrice > market) throw new DemoError(`El precio límite de compra no puede ser mayor al precio de mercado (${market})`);
     locked = round(qty * args.targetPrice);
     if (locked > p.allocatedCash + 1e-6) throw new DemoError("Efectivo insuficiente para reservar la orden");
     p.allocatedCash = round(p.allocatedCash - locked);
     p.lockedCash = round(p.lockedCash + locked);
   } else {
-    if (args.targetPrice <= market) throw new DemoError(`El precio límite de venta debe ser mayor al precio de mercado (${market})`);
+    if (args.targetPrice < market) throw new DemoError(`El precio límite de venta no puede ser menor al precio de mercado (${market})`);
     const pos = p.positions.find((x) => x.symbol === sym);
     if (!pos || pos.quantity + 1e-9 < qty) throw new DemoError(`No tienes suficientes unidades de ${sym}`);
   }
@@ -563,12 +563,16 @@ function seed(): DemoState {
 
   // Órdenes límite pendientes (lejos del mercado para que no se llenen solas).
   const crypto = myPortfolios()[1];
-  try {
-    createLimitOrder({ portfolioId: crypto.id, type: "BUY_LIMIT", symbol: "BTC-USD", targetPrice: round(getLivePrice("BTC-USD") * 0.88), quantity: 0.01 });
-    createLimitOrder({ portfolioId: tech.id, type: "SELL_LIMIT", symbol: "NVDA", targetPrice: round(getLivePrice("NVDA") * 1.18), quantity: 20 });
-  } catch {
-    /* la semilla no tenía caja o unidades suficientes */
-  }
+  const seedOrder = (args: Parameters<typeof createLimitOrder>[0]) => {
+    try {
+      createLimitOrder(args);
+    } catch {
+      /* la semilla no tenía caja o unidades suficientes */
+    }
+  };
+  seedOrder({ portfolioId: crypto.id, type: "BUY_LIMIT", symbol: "BTC-USD", targetPrice: round(getLivePrice("BTC-USD") * 0.88), quantity: 0.005 });
+  seedOrder({ portfolioId: tech.id, type: "BUY_LIMIT", symbol: "AAPL", targetPrice: round(getLivePrice("AAPL") * 0.93), quantity: 5 });
+  seedOrder({ portfolioId: tech.id, type: "SELL_LIMIT", symbol: "NVDA", targetPrice: round(getLivePrice("NVDA") * 1.18), quantity: 20 });
 
   // Ranking: portafolios públicos de otros usuarios.
   const others: [string, string, string, [string, number][]][] = [

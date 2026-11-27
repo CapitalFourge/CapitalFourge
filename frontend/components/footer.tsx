@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   Twitter,
   Instagram,
@@ -11,7 +12,12 @@ import {
   MapPin,
 } from "lucide-react";
 
+// Rutas de la aplicación (área privada): ahí el pie de marketing estorba.
+const APP_ROUTES = ["/dashboard", "/portfolio", "/explorer", "/transactions", "/settings", "/admin", "/leaderboard"];
+
 export function Footer() {
+  const pathname = usePathname() ?? "";
+  if (APP_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`))) return null;
   return (
     <footer className="mt-auto border-t border-white/10 bg-slate-950/55">
       <div className="mx-auto max-w-[1700px] px-4 py-8 sm:px-6 lg:px-8">

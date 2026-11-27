@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import { Toaster } from "sonner";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
@@ -7,6 +8,9 @@ import { Footer } from "@/components/footer";
 import { AuthProvider } from "@/lib/auth/AuthContext";
 
 import "./globals.css";
+
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Capital Fourge | Where Financial Knowledge Takes Shape",
@@ -23,7 +27,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className="dark">
+    <html lang="es" className={`dark ${inter.variable} ${jetbrains.variable}`}>
       <body className="bg-dashboard font-sans text-white antialiased flex flex-col min-h-screen">
         <div className="flex-1">
           <AuthProvider>
@@ -31,7 +35,7 @@ export default function RootLayout({
           </AuthProvider>
         </div>
         <Footer />
-        <Toaster position="top-right" richColors theme="dark" />
+        <Toaster position="bottom-right" richColors theme="dark" closeButton />
         <SpeedInsights />
       </body>
     </html>

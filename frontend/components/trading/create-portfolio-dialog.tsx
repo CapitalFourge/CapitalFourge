@@ -106,6 +106,8 @@ export function CreatePortfolioDialog() {
           { query: ME_QUERY },
           { query: PORTFOLIOS_QUERY },
           { query: DASHBOARD_QUERY, variables: { sort: "volatile", limit: 8 } },
+      // Queries activas de las pantallas (por nombre): así se refrescan aunque usen otros campos.
+      "GetDashboardData", "GetPortfolioDetail", "GetPortfolios", "GetTransactions", "GetPendingLimitOrders",
         ],
         awaitRefetchQueries: true,
         onCompleted: () => {
@@ -135,19 +137,19 @@ export function CreatePortfolioDialog() {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button className="bg-white text-black hover:bg-slate-200 font-bold gap-2 rounded-2xl h-12">
-                    <Plus className="w-5 h-5" /> CREAR PORTAFOLIO
+                <Button className="bg-[var(--brand)] text-[var(--brand-ink)] hover:brightness-110 font-semibold gap-2 rounded-lg h-9">
+                    <Plus className="h-4 w-4" /> Nuevo portafolio
                 </Button>
             </DialogTrigger>
             <DialogContent className="glass border-none text-white sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle className="text-2xl font-bold tracking-tighter uppercase italic">
+                    <DialogTitle className="text-lg font-semibold tracking-tight">
                         Crear Portafolio
                     </DialogTitle>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
                     <div className="space-y-2">
-                        <label className="text-xs uppercase tracking-[0.2em] text-slate-500 font-bold">Nombre del Portafolio</label>
+                        <label className="text-xs uppercase tracking-[0.1em] text-slate-500 font-bold">Nombre del Portafolio</label>
                         <Input
                             placeholder="Ej: Crecimiento_Agresivo_H1"
                             value={name}
@@ -156,7 +158,7 @@ export function CreatePortfolioDialog() {
                         />
                     </div>
                     <div className="space-y-2">
-                        <label className="text-xs uppercase tracking-[0.2em] text-slate-500 font-bold">Descripción (Opcional)</label>
+                        <label className="text-xs uppercase tracking-[0.1em] text-slate-500 font-bold">Descripción (Opcional)</label>
                         <Input
                             placeholder="Detalles sobre la estrategia de inversión..."
                             value={description}
@@ -181,7 +183,7 @@ export function CreatePortfolioDialog() {
                     <Button
                         onClick={handleCreate}
                         disabled={loading}
-                        className="w-full bg-white text-black hover:bg-slate-200 font-bold uppercase tracking-widest h-12 rounded-xl"
+                        className="w-full bg-[var(--brand)] text-[var(--brand-ink)] hover:brightness-110 font-semibold h-12 rounded-xl"
                     >
                         {loading ? "INICIALIZANDO..." : "DESPLEGAR ESTRATEGIA"}
                     </Button>

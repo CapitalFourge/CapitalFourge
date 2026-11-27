@@ -42,17 +42,19 @@ export function EquityChart({
   subtitle?: string;
 }) {
   const [range, setRange] = useState<RangeId>("ALL");
+  // Instante de referencia fijado al montar (la regla de pureza no permite Date.now() en render).
+  const [now] = useState(() => Date.now());
 
   const data = useMemo(() => {
     const sorted = [...points].sort((a, b) => a.t - b.t);
     const days = RANGES.find((r) => r.id === range)!.days;
     if (!Number.isFinite(days) || sorted.length === 0) return sorted;
-    const cutoff = Date.now() - days * 86_400_000;
+    const cutoff = now - days * 86_400_000;
     const inside = sorted.filter((p) => p.t >= cutoff);
     // Punto de arranque al inicio del rango con el último valor conocido antes de él.
     const before = [...sorted].reverse().find((p) => p.t < cutoff);
     return before ? [{ t: cutoff, value: before.value }, ...inside] : inside;
-  }, [points, range]);
+  }, [points, range, now]);
 
   const first = data[0]?.value ?? 0;
   const last = data[data.length - 1]?.value ?? 0;

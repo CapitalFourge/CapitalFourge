@@ -45,7 +45,7 @@ export function PositionActionDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="glass border-none text-white sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle className="text-2xl font-bold tracking-tighter uppercase italic flex items-center gap-2">
+                    <DialogTitle className="text-lg font-semibold tracking-tight flex items-center gap-2">
                         <Info className="text-slate-500" size={20} />
                         Detalles de Posición
                     </DialogTitle>
@@ -55,7 +55,7 @@ export function PositionActionDialog({
                     {/* Header Info */}
                     <div className="flex justify-between items-start">
                         <div className="flex items-center gap-4">
-                            <div className="w-14 h-14 bg-white/10 rounded-2xl flex items-center justify-center font-black text-xl italic border border-white/5">
+                            <div className="w-14 h-14 bg-white/10 rounded-xl flex items-center justify-center font-black text-xl italic border border-white/5">
                                 {position.symbol.substring(0, 2)}
                             </div>
                             <div>
@@ -75,15 +75,15 @@ export function PositionActionDialog({
 
                     {/* Stats Grid */}
                     <div className="grid grid-cols-2 gap-4">
-                        <div className="bg-white/5 p-4 rounded-2xl border border-white/5">
+                        <div className="bg-white/5 p-4 rounded-xl border border-white/5">
                             <p className="text-[9px] text-slate-500 uppercase tracking-widest font-bold mb-1">Precio_Mercado</p>
                             <p className="text-lg font-bold font-mono">${currentPrice.toLocaleString()}</p>
                         </div>
-                        <div className="bg-white/5 p-4 rounded-2xl border border-white/5">
+                        <div className="bg-white/5 p-4 rounded-xl border border-white/5">
                             <p className="text-[9px] text-slate-500 uppercase tracking-widest font-bold mb-1">Costo_Promedio</p>
                             <p className="text-lg font-bold font-mono text-slate-400">${avgCost.toLocaleString()}</p>
                         </div>
-                        <div className="bg-white/5 p-4 rounded-2xl border border-white/5 col-span-2 flex justify-between items-center">
+                        <div className="bg-white/5 p-4 rounded-xl border border-white/5 col-span-2 flex justify-between items-center">
                             <div>
                                 <p className="text-[9px] text-slate-500 uppercase tracking-widest font-bold mb-1">Rendimiento_Total</p>
                                 <p className={`text-2xl font-black font-mono italic ${isPositive ? "text-emerald-400" : "text-red-400"}`}>
@@ -101,7 +101,7 @@ export function PositionActionDialog({
                             defaultType="buy"
                             initialSymbol={position.symbol}
                         >
-                            <Button className="h-14 rounded-2xl font-black gap-2 bg-emerald-500 hover:bg-emerald-600 text-white border-none uppercase italic">
+                            <Button className="h-11 rounded-lg font-semibold gap-2 bg-emerald-500 hover:bg-emerald-600 text-white border-none">
                                 <ShoppingCart size={18} />
                                 Aumentar
                             </Button>
@@ -112,7 +112,7 @@ export function PositionActionDialog({
                             defaultType="sell"
                             initialSymbol={position.symbol}
                         >
-                            <Button className="h-14 rounded-2xl font-black gap-2 bg-red-500 hover:bg-red-600 text-white border-none uppercase italic">
+                            <Button className="h-11 rounded-lg font-semibold gap-2 bg-red-500 hover:bg-red-600 text-white border-none">
                                 <TrendingDown size={18} />
                                 Vender
                             </Button>

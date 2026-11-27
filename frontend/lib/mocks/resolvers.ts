@@ -239,10 +239,12 @@ export const rootValue = {
     };
   },
   assets: () => MOCK_ASSETS.map((a) => assetView(a.symbol)),
-  assetsByCategory: ({ category }: Args) =>
-    MOCK_ASSETS.filter((a) => !category || category === "ALL" || a.category === String(category).toUpperCase()).map((a) =>
-      assetView(a.symbol)
-    ),
+  assetsByCategory: ({ category }: Args) => {
+    // El front envía STOCKS/COMMODITIES; el catálogo usa singular. Aceptamos ambos.
+    const alias: Record<string, string[]> = { STOCKS: ["STOCK", "ETF"], STOCK: ["STOCK", "ETF"], COMMODITIES: ["COMMODITY"], COMMODITY: ["COMMODITY"], CRYPTO: ["CRYPTO"], FOREX: ["FOREX"] };
+    const wanted = category && category !== "ALL" ? alias[String(category).toUpperCase()] ?? [String(category).toUpperCase()] : null;
+    return MOCK_ASSETS.filter((a) => !wanted || wanted.includes(a.category)).map((a) => assetView(a.symbol));
+  },
   assetCategories: () => Array.from(new Set(MOCK_ASSETS.map((a) => a.category))),
   searchSymbols: ({ query, limit }: Args) => {
     const q = String(query).trim().toLowerCase();

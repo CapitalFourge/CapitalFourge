@@ -117,7 +117,7 @@ export default function Home() {
                     +12.4% YTD
                   </div>
                 </div>
-                <div className="mt-6 h-28 rounded-[1.4rem] bg-gradient-to-br from-emerald-300/16 via-white/4 to-transparent p-4">
+                <div className="mt-6 h-28 rounded-lg bg-gradient-to-br from-emerald-300/16 via-white/4 to-transparent p-4">
                   <div className="flex h-full items-end gap-2">
                     {[28, 42, 34, 56, 51, 72, 66, 83].map((value, index) => (
                       <div

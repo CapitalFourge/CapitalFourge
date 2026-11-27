@@ -249,12 +249,9 @@ export function TradeDialog({
 
   const currentMarketPrice = useMemo(() => priceData?.asset?.price ?? null, [priceData?.asset?.price]);
 
-  const effectivePrice = useMemo(() => {
-    if (orderType === "market" && priceData?.asset?.price) {
-      return String(priceData.asset.price);
-    }
-    return price;
-  }, [orderType, price, priceData?.asset?.price]);
+  // Cálculo barato: sin useMemo (el React Compiler no podía preservar la memoización manual).
+  const marketPrice: number | undefined = priceData?.asset?.price;
+  const effectivePrice = orderType === "market" && marketPrice ? String(marketPrice) : price;
 
   const calculatedQuantity = useMemo(() => {
     if (tradingMode === "usd" && effectivePrice && usdAmount) {
@@ -294,6 +291,8 @@ export function TradeDialog({
       { query: ME_QUERY },
       { query: PORTFOLIOS_QUERY },
       { query: DASHBOARD_QUERY, variables: { sort: "volatile", limit: 8 } },
+      // Queries activas de las pantallas (por nombre): así se refrescan aunque usen otros campos.
+      "GetDashboardData", "GetPortfolioDetail", "GetPortfolios", "GetTransactions", "GetPendingLimitOrders",
     ],
     awaitRefetchQueries: true,
     onCompleted: () => handleCompleted("Compra ejecutada con exito"),
@@ -305,6 +304,8 @@ export function TradeDialog({
       { query: ME_QUERY },
       { query: PORTFOLIOS_QUERY },
       { query: DASHBOARD_QUERY, variables: { sort: "volatile", limit: 8 } },
+      // Queries activas de las pantallas (por nombre): así se refrescan aunque usen otros campos.
+      "GetDashboardData", "GetPortfolioDetail", "GetPortfolios", "GetTransactions", "GetPendingLimitOrders",
     ],
     awaitRefetchQueries: true,
     onCompleted: () => handleCompleted("Venta ejecutada con exito"),
@@ -316,6 +317,8 @@ export function TradeDialog({
       { query: ME_QUERY },
       { query: PORTFOLIOS_QUERY },
       { query: DASHBOARD_QUERY, variables: { sort: "volatile", limit: 8 } },
+      // Queries activas de las pantallas (por nombre): así se refrescan aunque usen otros campos.
+      "GetDashboardData", "GetPortfolioDetail", "GetPortfolios", "GetTransactions", "GetPendingLimitOrders",
     ],
     awaitRefetchQueries: true,
     onCompleted: () => handleCompleted("Compra ejecutada con exito"),
@@ -327,6 +330,8 @@ export function TradeDialog({
       { query: ME_QUERY },
       { query: PORTFOLIOS_QUERY },
       { query: DASHBOARD_QUERY, variables: { sort: "volatile", limit: 8 } },
+      // Queries activas de las pantallas (por nombre): así se refrescan aunque usen otros campos.
+      "GetDashboardData", "GetPortfolioDetail", "GetPortfolios", "GetTransactions", "GetPendingLimitOrders",
     ],
     awaitRefetchQueries: true,
     onCompleted: () => handleCompleted("Venta ejecutada con exito"),
@@ -338,6 +343,8 @@ export function TradeDialog({
       { query: ME_QUERY },
       { query: PORTFOLIOS_QUERY },
       { query: DASHBOARD_QUERY, variables: { sort: "volatile", limit: 8 } },
+      // Queries activas de las pantallas (por nombre): así se refrescan aunque usen otros campos.
+      "GetDashboardData", "GetPortfolioDetail", "GetPortfolios", "GetTransactions", "GetPendingLimitOrders",
     ],
     awaitRefetchQueries: true,
     onCompleted: () => handleCompleted("Orden limite creada con exito"),
@@ -437,8 +444,8 @@ export function TradeDialog({
           <Button
             className={
               defaultType === "buy"
-                ? "h-16 rounded-2xl gap-2 bg-white font-bold text-black hover:bg-slate-200"
-                : "h-16 rounded-2xl gap-2 border border-white/10 bg-transparent font-bold text-white hover:bg-white/5"
+                ? "h-16 rounded-xl gap-2 bg-[var(--brand)] font-semibold text-[var(--brand-ink)] hover:brightness-110"
+                : "h-16 rounded-xl gap-2 border border-white/10 bg-transparent font-bold text-white hover:bg-white/5"
             }
           >
             {defaultType === "buy" ? <ShoppingCart className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
@@ -449,7 +456,7 @@ export function TradeDialog({
 
       <DialogContent className="glass border-none text-white sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle className="text-2xl font-bold uppercase tracking-tight">Inicializar operacion</DialogTitle>
+          <DialogTitle className="text-lg font-semibold tracking-tight">Nueva operación</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-5">
@@ -480,7 +487,7 @@ export function TradeDialog({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <label className="text-xs uppercase tracking-[0.2em] text-slate-500">Portafolio</label>
+              <label className="text-xs uppercase tracking-[0.1em] text-slate-500">Portafolio</label>
               <select
                 value={portfolioId}
                 onChange={(event) => setPortfolioId(event.target.value)}
@@ -500,7 +507,7 @@ export function TradeDialog({
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs uppercase tracking-[0.2em] text-slate-500">Tipo de orden</label>
+              <label className="text-xs uppercase tracking-[0.1em] text-slate-500">Tipo de orden</label>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -529,7 +536,7 @@ export function TradeDialog({
           </div>
 
           <div className="space-y-2">
-            <label className="text-xs uppercase tracking-[0.2em] text-slate-500">Simbolo</label>
+            <label className="text-xs uppercase tracking-[0.1em] text-slate-500">Simbolo</label>
             {type === "sell" && currentPortfolioPositions.length > 0 ? (
               <select
                 value={symbol}
@@ -558,7 +565,7 @@ export function TradeDialog({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <label className="text-xs uppercase tracking-[0.2em] text-slate-500">Modo</label>
+              <label className="text-xs uppercase tracking-[0.1em] text-slate-500">Modo</label>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -586,7 +593,7 @@ export function TradeDialog({
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs uppercase tracking-[0.2em] text-slate-500">
+              <label className="text-xs uppercase tracking-[0.1em] text-slate-500">
                 {tradingMode === "quantity" ? "Cantidad" : "Monto USD"}
               </label>
               <Input
@@ -609,7 +616,7 @@ export function TradeDialog({
           </div>
 
           <div className="space-y-2">
-            <label className="text-xs uppercase tracking-[0.2em] text-slate-500">
+            <label className="text-xs uppercase tracking-[0.1em] text-slate-500">
               {orderType === "market" ? "Precio de mercado" : "Precio objetivo"}
             </label>
             <Input
@@ -622,7 +629,7 @@ export function TradeDialog({
             />
             {orderType === "limit" && (
               <div className="space-y-2">
-                <label className="text-xs uppercase tracking-[0.2em] text-slate-500">
+                <label className="text-xs uppercase tracking-[0.1em] text-slate-500">
                   Fecha de expiración (opcional)
                 </label>
                 <div className="flex items-center gap-3">

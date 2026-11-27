@@ -2,7 +2,8 @@
 
 const usd2 = new Intl.NumberFormat("es-CO", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const usd0 = new Intl.NumberFormat("es-CO", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
-const compactFmt = new Intl.NumberFormat("es-CO", { notation: "compact", maximumFractionDigits: 1 });
+// Notación financiera estándar (K, M, B, T): en español "mil M" se lee mal.
+const compactFmt = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 
 export function formatUSD(value: number | null | undefined, opts: { decimals?: 0 | 2 } = {}) {
   const v = Number.isFinite(value) ? (value as number) : 0;

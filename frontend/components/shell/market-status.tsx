@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 /** Estado de la bolsa de Nueva York (9:30–16:00 ET, lunes a viernes; sin festivos). */
 function nyseStatus(now: Date) {
@@ -21,16 +21,18 @@ function nyseStatus(now: Date) {
   return { open: false, label: "NYSE cerrado" };
 }
 
+// Reloj compartido que avisa cada 30 s; el snapshot cambia por minuto para no re-renderizar de más.
+function subscribeClock(onChange: () => void) {
+  const t = setInterval(onChange, 30_000);
+  return () => clearInterval(t);
+}
+const clockSnapshot = () => Math.floor(Date.now() / 60_000);
+
 export function MarketStatus() {
-  const [now, setNow] = useState<Date | null>(null);
+  const minute = useSyncExternalStore(subscribeClock, clockSnapshot, () => null);
 
-  useEffect(() => {
-    setNow(new Date());
-    const t = setInterval(() => setNow(new Date()), 30_000);
-    return () => clearInterval(t);
-  }, []);
-
-  if (!now) return <div className="h-5 w-40" />;
+  if (minute === null) return <div className="h-5 w-40" />;
+  const now = new Date(minute * 60_000);
   const s = nyseStatus(now);
   const time = now.toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" });
 

@@ -197,13 +197,23 @@ function ownPortfolio(id: string) {
 // ---------------------------------------------------------------------------
 // Operaciones
 // ---------------------------------------------------------------------------
+/** Cierre del día de `iso` (para valorar operaciones históricas de la semilla a su precio de entonces). */
+function priceAt(symbol: string, iso?: string) {
+  if (!iso) return getLivePrice(symbol);
+  const day = iso.slice(0, 10);
+  const hist = getDailyHistory(symbol, 365);
+  const candle = [...hist].reverse().find((c) => c.date <= day);
+  return candle?.close ?? getLivePrice(symbol);
+}
+
 function pushTx(p: PortfolioRec, tx: Omit<TxRec, "id" | "portfolioId" | "totalValue" | "timestamp"> & { timestamp?: string }) {
+  const value = p.allocatedCash + p.lockedCash + p.positions.reduce((sum, pos) => sum + pos.quantity * priceAt(pos.symbol, tx.timestamp), 0);
   getState().transactions.push({
     ...tx,
     id: nextId("tx"),
     portfolioId: p.id,
     timestamp: tx.timestamp ?? new Date().toISOString(),
-    totalValue: round(totalValue(p)),
+    totalValue: round(value),
   });
 }
 

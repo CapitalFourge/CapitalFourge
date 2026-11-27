@@ -299,7 +299,7 @@ export default function DashboardPage() {
             <div key={i} className="skeleton h-[104px]" />
           ))}
         </div>
-        <div className="grid gap-4 xl:grid-cols-3">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-3">
           <div className="skeleton h-[380px] xl:col-span-2" />
           <div className="skeleton h-[380px]" />
         </div>
@@ -402,7 +402,7 @@ export default function DashboardPage() {
       </section>
 
       {/* Curva + distribución */}
-      <section className="grid gap-4 xl:grid-cols-3">
+      <section className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-3">
         <motion.div initial="hidden" animate="show" custom={5} variants={fadeUp} className="panel xl:col-span-2">
           <EquityChart
             title="Valor de tus portafolios"
@@ -457,7 +457,7 @@ export default function DashboardPage() {
       </section>
 
       {/* Posiciones + ranking */}
-      <section className="grid gap-4 xl:grid-cols-3">
+      <section className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-3">
         <motion.div initial="hidden" animate="show" custom={7} variants={fadeUp} className="panel overflow-hidden xl:col-span-2">
           <div className="panel-header">
             <div>
@@ -569,7 +569,7 @@ export default function DashboardPage() {
       </section>
 
       {/* Mercado + actividad */}
-      <section className="grid gap-4 xl:grid-cols-2">
+      <section className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-2">
         <motion.div initial="hidden" animate="show" custom={9} variants={fadeUp} className="panel overflow-hidden">
           <div className="panel-header">
             <h2 className="text-sm font-medium text-slate-300">Movimientos del mercado</h2>

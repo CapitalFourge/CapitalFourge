@@ -122,12 +122,12 @@ export default function TransactionsPage() {
   };
 
   if (loading || ordersLoading) {
-    return <div className="p-8 text-sm uppercase tracking-[0.26em] text-slate-400">Cargando movimientos...</div>;
+    return <div className="p-8 text-sm uppercase tracking-[0.1em] text-slate-400">Cargando movimientos...</div>;
   }
 
   if (error) {
     return (
-      <div className="rounded-[1.75rem] border border-red-400/20 bg-red-500/10 p-8 text-red-200">
+      <div className="rounded-xl border border-red-400/20 bg-red-500/10 p-8 text-red-200">
         <h2 className="text-lg font-semibold">No fue posible cargar las transacciones</h2>
         <p className="mt-2 text-sm text-red-100/80">{error.message}</p>
       </div>
@@ -201,7 +201,7 @@ export default function TransactionsPage() {
               description="Aquí se registran todas tus compras, ventas, movimientos de efectivo y órdenes límite pendientes. Cada entrada tiene fecha, tipo, activo, cantidad, precio y total."
             />
           </div>
-          <h1 className="mt-3 text-4xl font-semibold tracking-[-0.05em] text-white sm:text-5xl">Transacciones.</h1>
+          <h1 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-[28px]">Movimientos</h1>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-300 sm:text-base">
             Consolida compras, ventas, movimientos de efectivo y órdenes pendientes en una sola tabla operativa.
           </p>
@@ -216,7 +216,7 @@ export default function TransactionsPage() {
           </CardTitle>
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-2">
-              <label className="text-xs uppercase tracking-[0.22em] text-slate-400">Desde</label>
+              <label className="text-xs uppercase tracking-[0.1em] text-slate-400">Desde</label>
               <input
                 type="date"
                 value={startDate}
@@ -225,7 +225,7 @@ export default function TransactionsPage() {
               />
             </div>
             <div className="flex items-center gap-2">
-              <label className="text-xs uppercase tracking-[0.22em] text-slate-400">Hasta</label>
+              <label className="text-xs uppercase tracking-[0.1em] text-slate-400">Hasta</label>
               <input
                 type="date"
                 value={endDate}
@@ -248,7 +248,7 @@ export default function TransactionsPage() {
             </button>
           </div>
         </CardHeader>
-        <span className="px-6 text-xs uppercase tracking-[0.22em] text-slate-400">
+        <span className="px-6 text-xs uppercase tracking-[0.1em] text-slate-400">
           {totalElements} registros
         </span>
         <CardContent className="px-0 pb-4 pt-2">
@@ -256,13 +256,13 @@ export default function TransactionsPage() {
             <Table>
               <TableHeader>
                 <TableRow className="border-white/10 hover:bg-transparent">
-                  <TableHead className="px-6 text-xs uppercase tracking-[0.22em] text-slate-400">Fecha</TableHead>
-                  <TableHead className="text-xs uppercase tracking-[0.22em] text-slate-400">Tipo</TableHead>
-                  <TableHead className="text-xs uppercase tracking-[0.22em] text-slate-400">Activo</TableHead>
-                  <TableHead className="text-xs uppercase tracking-[0.22em] text-slate-400">Cantidad</TableHead>
-                  <TableHead className="text-xs uppercase tracking-[0.22em] text-slate-400">Precio</TableHead>
-                  <TableHead className="text-xs uppercase tracking-[0.22em] text-slate-400">Total</TableHead>
-                  <TableHead className="pr-6 text-xs uppercase tracking-[0.22em] text-slate-400">Portafolio</TableHead>
+                  <TableHead className="px-6 text-xs uppercase tracking-[0.1em] text-slate-400">Fecha</TableHead>
+                  <TableHead className="text-xs uppercase tracking-[0.1em] text-slate-400">Tipo</TableHead>
+                  <TableHead className="text-xs uppercase tracking-[0.1em] text-slate-400">Activo</TableHead>
+                  <TableHead className="text-xs uppercase tracking-[0.1em] text-slate-400">Cantidad</TableHead>
+                  <TableHead className="text-xs uppercase tracking-[0.1em] text-slate-400">Precio</TableHead>
+                  <TableHead className="text-xs uppercase tracking-[0.1em] text-slate-400">Total</TableHead>
+                  <TableHead className="pr-6 text-xs uppercase tracking-[0.1em] text-slate-400">Portafolio</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

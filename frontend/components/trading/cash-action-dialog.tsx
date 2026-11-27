@@ -140,7 +140,7 @@ export function CashActionDialog({
     const { data: portfoliosData, refetch: refetchPortfolios } = useQuery(PORTFOLIOS_QUERY);
 
     const globalCashBalance = meData?.me?.cashBalance ?? 0;
-    const portfolio = portfoliosData?.portfolios?.find((p: any) => p.id === portfolioId);
+    const portfolio = portfoliosData?.portfolios?.find((p: { id: string }) => p.id === portfolioId);
     const allocatedCash = portfolio?.allocatedCash ?? 0;
     const lockedCash = portfolio?.lockedCash ?? 0;
     const availableToWithdraw = allocatedCash - lockedCash; // Available = allocated - locked in pending orders
@@ -151,6 +151,8 @@ export function CashActionDialog({
           { query: ME_QUERY },
           { query: PORTFOLIOS_QUERY },
           { query: DASHBOARD_QUERY, variables: { sort: "volatile", limit: 8 } },
+      // Queries activas de las pantallas (por nombre): así se refrescan aunque usen otros campos.
+      "GetDashboardData", "GetPortfolioDetail", "GetPortfolios", "GetTransactions", "GetPendingLimitOrders",
         ],
         awaitRefetchQueries: true,
         onCompleted: () => {
@@ -166,6 +168,8 @@ export function CashActionDialog({
           { query: ME_QUERY },
           { query: PORTFOLIOS_QUERY },
           { query: DASHBOARD_QUERY, variables: { sort: "volatile", limit: 8 } },
+      // Queries activas de las pantallas (por nombre): así se refrescan aunque usen otros campos.
+      "GetDashboardData", "GetPortfolioDetail", "GetPortfolios", "GetTransactions", "GetPendingLimitOrders",
         ],
         awaitRefetchQueries: true,
         onCompleted: () => {
@@ -208,14 +212,14 @@ export function CashActionDialog({
                 {children ? (
                     children
                 ) : (
-                    <Button variant="outline" className="h-16 rounded-2xl border-white/10 text-white hover:bg-white/5 gap-2 uppercase font-bold">
+                    <Button variant="outline" className="h-16 rounded-xl border-white/10 text-white hover:bg-white/5 gap-2 uppercase font-bold">
                         <Banknote className="w-4 h-4" /> {initialType === "deposit" ? "ASIGNAR" : "RETIRAR"}
                     </Button>
                 )}
                 </DialogTrigger>
             <DialogContent className="glass border-none text-white sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle className="text-2xl font-bold tracking-tighter uppercase italic">
+                    <DialogTitle className="text-lg font-semibold tracking-tight">
                         Gestionar Fondos del Portafolio
                     </DialogTitle>
                 </DialogHeader>
@@ -223,13 +227,13 @@ export function CashActionDialog({
                 <div className="flex gap-2 p-1 bg-white/5 rounded-lg mb-4">
                     <button
                         onClick={() => setType("deposit")}
-                        className={`flex-1 py-2 rounded-md transition-all text-sm font-bold ${type === "deposit" ? "bg-white text-black" : "text-slate-400 hover:text-white"}`}
+                        className={`flex-1 py-2 rounded-md transition-all text-sm font-bold ${type === "deposit" ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "text-slate-400 hover:text-white"}`}
                     >
                         ASIGNAR
                     </button>
                     <button
                         onClick={() => setType("withdraw")}
-                        className={`flex-1 py-1 rounded-md transition-all text-sm font-bold ${type === "withdraw" ? "bg-white text-black" : "text-slate-400 hover:text-white"}`}
+                        className={`flex-1 py-1 rounded-md transition-all text-sm font-bold ${type === "withdraw" ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "text-slate-400 hover:text-white"}`}
                     >
                         RETIRAR
                     </button>
@@ -257,7 +261,7 @@ export function CashActionDialog({
                     </div>
 
                     <div className="space-y-2">
-                        <label className="text-xs uppercase tracking-[0.2em] text-slate-500">Monto (USD)</label>
+                        <label className="text-xs uppercase tracking-[0.1em] text-slate-500">Monto (USD)</label>
                         <Input
                             type="number"
                             placeholder="0.00"
@@ -280,7 +284,7 @@ export function CashActionDialog({
                     <Button
                         onClick={handleAction}
                         disabled={loading}
-                        className="w-full bg-white text-black hover:bg-slate-200 font-bold uppercase tracking-widest"
+                        className="w-full bg-[var(--brand)] text-[var(--brand-ink)] hover:brightness-110 font-semibold"
                     >
                         {loading ? "PROCESANDO..." : `CONFIRMAR ${type === "deposit" ? "ASIGNACIÓN" : "RETIRO"}`}
                     </Button>

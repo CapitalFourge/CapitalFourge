@@ -95,6 +95,8 @@ export function DeletePortfolioButton({ id }: { id: string }) {
           { query: ME_QUERY },
           { query: PORTFOLIOS_QUERY },
           { query: DASHBOARD_QUERY, variables: { sort: "volatile", limit: 8 } },
+      // Queries activas de las pantallas (por nombre): así se refrescan aunque usen otros campos.
+      "GetDashboardData", "GetPortfolioDetail", "GetPortfolios", "GetTransactions", "GetPendingLimitOrders",
         ],
         awaitRefetchQueries: true,
         onCompleted: () => {

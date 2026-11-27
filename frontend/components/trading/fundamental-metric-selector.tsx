@@ -38,7 +38,7 @@ export function FundamentalMetricSelector({ selectedMetrics, onChange, assetCate
   const metric = showExamplesFor ? FUNDAMENTAL_METRIC_CATALOG.find(m => m.id === showExamplesFor) : null;
 
   return (
-    <div className="rounded-[1.75rem] border border-white/10 bg-slate-950/45 p-4">
+    <div className="rounded-xl border border-white/10 bg-slate-950/45 p-4">
       <div className="mb-4">
         <p className="text-sm text-slate-400">
           Selecciona las métricas fundamentales que deseas ver. Incluyen valor actual y contexto.
@@ -56,7 +56,7 @@ export function FundamentalMetricSelector({ selectedMetrics, onChange, assetCate
         ).map(([section, metrics]) => (
           <section key={section}>
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-semibold uppercase tracking-[0.24em] text-slate-400">{section}</h3>
+              <h3 className="text-sm font-semibold uppercase tracking-[0.1em] text-slate-400">{section}</h3>
               <span className="text-xs text-slate-500">{metrics.length} disponibles</span>
             </div>
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">

@@ -146,8 +146,11 @@ export default function AdminPage() {
 
   const users: User[] = usersData?.adminUsers || [];
   const assetMoversData = metricsData?.assetMovers;
-  const movers: AssetMover[] = assetMoversData 
-    ? [...(assetMoversData.topGainers ?? []), ...(assetMoversData.topLosers ?? []), ...(assetMoversData.mostTraded ?? [])]
+  // Un símbolo puede estar a la vez en "suben" y "más negociados": deduplicamos (claves únicas en la tabla).
+  const movers: AssetMover[] = assetMoversData
+    ? [...(assetMoversData.topGainers ?? []), ...(assetMoversData.topLosers ?? []), ...(assetMoversData.mostTraded ?? [])].filter(
+        (m: AssetMover, i: number, all: AssetMover[]) => all.findIndex((x) => x.symbol === m.symbol) === i
+      )
     : [];
   const stocks: Asset[] = metricsData?.assetsByCategory || [];
 
@@ -170,7 +173,7 @@ export default function AdminPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <p className="eyebrow">Panel de administración</p>
-            <h1 className="mt-3 text-4xl font-semibold tracking-[-0.05em] text-white sm:text-5xl">
+            <h1 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-[28px]">
               Gestión de usuarios y métricas del sistema.
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-300 sm:text/base">
@@ -278,7 +281,7 @@ export default function AdminPage() {
         {/* Users Tab */}
         <TabsContent value="users">
           {usersError && (
-            <div className="rounded-[1.75rem] border border-red-400/20 bg-red-500/10 p-8 text-red-200">
+            <div className="rounded-xl border border-red-400/20 bg-red-500/10 p-8 text-red-200">
               <h2 className="text-lg font-semibold">Error al cargar usuarios</h2>
               <p className="mt-2 text-sm">{usersError.message}</p>
             </div>
@@ -296,13 +299,13 @@ export default function AdminPage() {
                 <Table>
                   <TableHeader>
                     <TableRow className="border-white/10 hover:bg-transparent">
-                      <TableHead className="px-6 text-xs uppercase tracking-[0.22em] text-slate-400">Usuario</TableHead>
-                      <TableHead className="text-xs uppercase tracking-[0.22em] text-slate-400">Email</TableHead>
-                      <TableHead className="text-xs uppercase tracking-[0.22em] text-slate-400">Rol</TableHead>
-                      <TableHead className="text-xs uppercase tracking-[0.22em] text-slate-400">Estado</TableHead>
-                      <TableHead className="text-xs uppercase tracking-[0.22em] text-slate-400">Registrado</TableHead>
-                      <TableHead className="text-right text-xs uppercase tracking-[0.22em] text-slate-400 pr-6">Balance</TableHead>
-                      <TableHead className="text-right text-xs uppercase tracking-[0.22em] text-slate-400 pr-6">Acciones</TableHead>
+                      <TableHead className="px-6 text-xs uppercase tracking-[0.1em] text-slate-400">Usuario</TableHead>
+                      <TableHead className="text-xs uppercase tracking-[0.1em] text-slate-400">Email</TableHead>
+                      <TableHead className="text-xs uppercase tracking-[0.1em] text-slate-400">Rol</TableHead>
+                      <TableHead className="text-xs uppercase tracking-[0.1em] text-slate-400">Estado</TableHead>
+                      <TableHead className="text-xs uppercase tracking-[0.1em] text-slate-400">Registrado</TableHead>
+                      <TableHead className="text-right text-xs uppercase tracking-[0.1em] text-slate-400 pr-6">Balance</TableHead>
+                      <TableHead className="text-right text-xs uppercase tracking-[0.1em] text-slate-400 pr-6">Acciones</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -382,7 +385,7 @@ export default function AdminPage() {
         {/* Metrics Tab */}
         <TabsContent value="metrics">
           {metricsError && (
-            <div className="rounded-[1.75rem] border border-red-400/20 bg-red-500/10 p-8 text-red-200">
+            <div className="rounded-xl border border-red-400/20 bg-red-500/10 p-8 text-red-200">
               <h2 className="text-lg font-semibold">Error al cargar métricas</h2>
               <p className="mt-2 text-sm">{metricsError.message}</p>
             </div>
@@ -401,11 +404,11 @@ export default function AdminPage() {
                   <Table>
                     <TableHeader>
                       <TableRow className="border-white/10">
-                        <TableHead className="px-6 text-xs uppercase tracking-[0.22em] text-slate-400">Símbolo</TableHead>
-                        <TableHead className="text-xs uppercase tracking-[0.22em] text-slate-400">Nombre</TableHead>
-                        <TableHead className="text-right text-xs uppercase tracking-[0.22em] text-slate-400">Precio</TableHead>
-                        <TableHead className="text-right text-xs uppercase tracking-[0.22em] text-slate-400">Cambio %</TableHead>
-                        <TableHead className="text-right text-xs uppercase tracking-[0.22em] text-slate-400">Volumen</TableHead>
+                        <TableHead className="px-6 text-xs uppercase tracking-[0.1em] text-slate-400">Símbolo</TableHead>
+                        <TableHead className="text-xs uppercase tracking-[0.1em] text-slate-400">Nombre</TableHead>
+                        <TableHead className="text-right text-xs uppercase tracking-[0.1em] text-slate-400">Precio</TableHead>
+                        <TableHead className="text-right text-xs uppercase tracking-[0.1em] text-slate-400">Cambio %</TableHead>
+                        <TableHead className="text-right text-xs uppercase tracking-[0.1em] text-slate-400">Volumen</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -450,9 +453,9 @@ export default function AdminPage() {
                   <Table>
                     <TableHeader>
                       <TableRow className="border-white/10">
-                        <TableHead className="px-6 text-xs uppercase tracking-[0.22em] text-slate-400">Símbolo</TableHead>
-                        <TableHead className="text-xs uppercase tracking-[0.22em] text-slate-400">Nombre</TableHead>
-                        <TableHead className="text-xs uppercase tracking-[0.22em] text-slate-400">Categoría</TableHead>
+                        <TableHead className="px-6 text-xs uppercase tracking-[0.1em] text-slate-400">Símbolo</TableHead>
+                        <TableHead className="text-xs uppercase tracking-[0.1em] text-slate-400">Nombre</TableHead>
+                        <TableHead className="text-xs uppercase tracking-[0.1em] text-slate-400">Categoría</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -580,9 +583,9 @@ export default function AdminPage() {
                   <Table>
                     <TableHeader>
                       <TableRow className="border-white/10">
-                        <TableHead className="px-6 text-xs uppercase tracking-[0.22em] text-slate-400">Servicio</TableHead>
-                        <TableHead className="text-xs uppercase tracking-[0.22em] text-slate-400">Endpoint</TableHead>
-                        <TableHead className="text-xs uppercase tracking-[0.22em] text-slate-400">Descripción</TableHead>
+                        <TableHead className="px-6 text-xs uppercase tracking-[0.1em] text-slate-400">Servicio</TableHead>
+                        <TableHead className="text-xs uppercase tracking-[0.1em] text-slate-400">Endpoint</TableHead>
+                        <TableHead className="text-xs uppercase tracking-[0.1em] text-slate-400">Descripción</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>

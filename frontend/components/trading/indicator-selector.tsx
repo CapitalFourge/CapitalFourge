@@ -33,7 +33,7 @@ export function IndicatorSelector({ selectedIndicators, onChange, maxIndicators 
   const indicator = showExamplesFor ? INDICATOR_CATALOG.find(i => i.id === showExamplesFor) : null;
 
   return (
-    <div className="rounded-[1.75rem] border border-white/10 bg-slate-950/45 p-4">
+    <div className="rounded-xl border border-white/10 bg-slate-950/45 p-4">
       <div className="mb-4">
         <p className="text-sm text-slate-400">
           Selecciona hasta {maxIndicators} indicadores. Aparecerán en el gráfico de TradingView.
@@ -46,7 +46,7 @@ export function IndicatorSelector({ selectedIndicators, onChange, maxIndicators 
         return (
           <section key={category} className="mb-6 last:mb-0">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-semibold uppercase tracking-[0.24em] text-slate-400">{category}</h3>
+              <h3 className="text-sm font-semibold uppercase tracking-[0.1em] text-slate-400">{category}</h3>
               <span className="text-xs text-slate-500">{items.length} disponibles</span>
             </div>
             <div className="grid gap-3 md:grid-cols-2">

@@ -23,6 +23,7 @@ import {
 
 import { cn } from "@/lib/utils";
 import { WelcomeDialog } from "@/components/ui/welcome-dialog";
+import { useClientValue, useIsClient } from "@/lib/use-client";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { HealthGate } from "@/components/health/HealthGate";
 import { CommandPalette, useCommandPaletteHotkey } from "@/components/shell/command-palette";
@@ -159,16 +160,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   });
   const { user, isAuthenticated, loading: authLoading, logout: authLogout } = useAuth();
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [demo, setDemo] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  // El menú móvil queda "abierto" solo para la ruta en la que se abrió: navegar lo cierra.
+  const [mobileNavPath, setMobileNavPath] = useState<string | null>(null);
+  const mobileNavOpen = mobileNavPath === pathname;
+  const setMobileNavOpen = (open: boolean) => setMobileNavPath(open ? pathname : null);
+  const mounted = useIsClient();
+  const demo = useClientValue(isDemoMode, false);
   useCommandPaletteHotkey(setPaletteOpen);
-
-  useEffect(() => {
-    setDemo(isDemoMode());
-    setMounted(true);
-  }, []);
-  useEffect(() => setMobileNavOpen(false), [pathname]);
 
   // Durante SSR la query no corre (ssr:false): renderizamos la misma estructura sin el ítem Admin.
   const isSSR = typeof window === "undefined";

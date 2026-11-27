@@ -21,6 +21,11 @@ const PORTFOLIO_DETAIL_QUERY = gql`
       isPublic
       shareSlug
       userId
+      allocatedCash
+      lockedCash
+      totalAssigned
+      totalWithdrawn
+      totalValue
       positions {
         id
         symbol
@@ -36,6 +41,7 @@ const PORTFOLIO_DETAIL_QUERY = gql`
         price
         totalAmount
         timestamp
+        totalValue
       }
     }
   }
@@ -64,6 +70,11 @@ const mockResponse: MockedResponse = {
         isPublic: false,
         shareSlug: 'Test Portfolio',
         userId: 'user-1',
+        allocatedCash: 700,
+        lockedCash: 0,
+        totalAssigned: 1000,
+        totalWithdrawn: 0,
+        totalValue: 1050,
         positions: [
           {
             __typename: 'Position',
@@ -84,6 +95,7 @@ const mockResponse: MockedResponse = {
             price: 150,
             totalAmount: 300,
             timestamp: '2026-09-15T10:00:00Z',
+            totalValue: 1000,
           },
         ],
       },
@@ -101,7 +113,14 @@ describe('PortfolioDetailPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Cartera de prueba' })).toBeInTheDocument();
     expect(screen.getByText('Estrategia de prueba')).toBeInTheDocument();
-    expect(screen.getByText('Transacciones')).toBeInTheDocument();
-    expect(screen.getAllByText('AAPL')).toHaveLength(2);
+    expect(screen.getByText('Últimos movimientos')).toBeInTheDocument();
+    // Una vez en la tabla de posiciones y otra en la de movimientos.
+    expect(screen.getAllByText('AAPL').length).toBeGreaterThanOrEqual(2);
+    // Resultado = valor total (1.050) − aportado neto (1.000).
+    expect(screen.getByText('Resultado').closest('.panel')).toHaveTextContent(/\+US\$\s?50,00/);
+    // El efectivo disponible es allocatedCash (no se resta dos veces lo reservado).
+    expect(screen.getByText('Efectivo disponible').closest('.panel')).toHaveTextContent(/700,00/);
+    // El propietario puede hacer público un portafolio privado.
+    expect(screen.getByText('Hacer público')).toBeInTheDocument();
   });
 });

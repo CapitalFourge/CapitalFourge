@@ -59,7 +59,7 @@ export default function PublicPortfoliosPage() {
 
   if (error) {
     return (
-      <div className="rounded-[1.75rem] border border-red-400/20 bg-red-500/10 p-8 text-red-200">
+      <div className="rounded-xl border border-red-400/20 bg-red-500/10 p-8 text-red-200">
         <h2 className="text-lg font-semibold">Error al cargar el ranking</h2>
         <p className="mt-2 text-sm">{error.message}</p>
       </div>

@@ -239,7 +239,7 @@ function LimitOrdersDialog({ symbol, orders, open, onOpenChange }: {
       </DialogTrigger>
       <DialogContent className="glass border-none text-white sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-2xl font-bold tracking-tighter uppercase italic flex items-center gap-2">
+          <DialogTitle className="text-lg font-semibold tracking-tight flex items-center gap-2">
             <AlertCircle className="text-amber-400" size={20} />
             Órdenes Límite Pendientes
           </DialogTitle>
@@ -410,7 +410,7 @@ export default function AssetDetailPage() {
   if (error) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="rounded-3xl border border-red-400/20 bg-red-500/10 px-6 py-5 text-red-100">
+        <div className="rounded-xl border border-red-400/20 bg-red-500/10 px-6 py-5 text-red-100">
           No fue posible cargar el activo: {error.message}
         </div>
       </div>
@@ -479,24 +479,24 @@ export default function AssetDetailPage() {
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
             <div className="flex flex-col items-center p-4 bg-white/[0.03] rounded-xl">
-              <p className="text-xs uppercase tracking-[0.24em] text-slate-400">Precio actual</p>
+              <p className="text-xs uppercase tracking-[0.1em] text-slate-400">Precio actual</p>
               <p className="mt-1 text-xl font-semibold text-white">{latestPrice}</p>
             </div>
 
             <div className="flex flex-col items-center p-4 bg-white/[0.03] rounded-xl">
-              <p className="text-xs uppercase tracking-[0.24em] text-slate-400">Cambio 24h</p>
+              <p className="text-xs uppercase tracking-[0.1em] text-slate-400">Cambio 24h</p>
               <p className="mt-1 text-lg font-semibold {asset?.change24h !== undefined && asset.change24h !== null ? (asset.change24h >= 0 ? 'text-emerald-400' : 'text-rose-400') : (latestDailyPoint && previousDailyPoint && latestDailyPoint.close > previousDailyPoint.close ? 'text-emerald-400' : 'text-rose-400')}">
                 {change24h}
               </p>
             </div>
 
             <div className="flex flex-col items-center p-4 bg-white/[0.03] rounded-xl">
-              <p className="text-xs uppercase tracking-[0.24em] text-slate-400">Volumen 24h</p>
+              <p className="text-xs uppercase tracking-[0.1em] text-slate-400">Volumen 24h</p>
               <p className="mt-1 text-lg font-semibold text-white">{volume24h}</p>
             </div>
 
             <div className="flex flex-col items-center p-4 bg-white/[0.03] rounded-xl">
-              <p className="text-xs uppercase tracking-[0.24em] text-slate-400">Market Cap</p>
+              <p className="text-xs uppercase tracking-[0.1em] text-slate-400">Market Cap</p>
               <p className="mt-1 text-lg font-semibold text-white">{marketCap}</p>
             </div>
           </div>
@@ -616,7 +616,7 @@ export default function AssetDetailPage() {
 
                               return (
                                 <div key={metricId} className="panel-muted rounded-xl p-4">
-                                  <p className="text-xs uppercase tracking-[0.24em] text-slate-400">
+                                  <p className="text-xs uppercase tracking-[0.1em] text-slate-400">
                                     {labels[metricId] || metricId}
                                   </p>
                                   <p className="mt-1 text-xl font-semibold text-white">

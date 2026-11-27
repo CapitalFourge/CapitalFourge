@@ -75,6 +75,21 @@ docker compose ps
 | Prometheus Metrics | http://localhost:10000/actuator/prometheus |
 | Health Check | http://localhost:10000/actuator/health |
 
+## Frontend demo mode (mocks)
+
+The frontend can run with no backend, using simulated data stored in the browser:
+
+```bash
+cd frontend
+pnpm dev:mock          # http://localhost:3000, every request is answered by the mocks
+```
+
+Visitors can also use the **"Probar la demo sin registrarme"** button on `/login` (hide it with `NEXT_PUBLIC_DEMO_BUTTON=false`).
+
+- GraphQL runs in the browser against a copy of the backend schema (`frontend/lib/mocks/schema.ts`; regenerate it when `schema.graphqls` changes).
+- State (wallet, portfolios, trades, limit orders that fill automatically, leaderboard, admin) lives in `localStorage`; the sidebar has a "Reiniciar datos de prueba" button.
+- Prices are deterministic per symbol and drift during the day, so polling shows movement.
+
 ## API Documentation
 
 ### GraphQL API (Portfolio Manager)

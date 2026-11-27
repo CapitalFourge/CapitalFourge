@@ -5,6 +5,12 @@ import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('next/navigation', () => ({
   useParams: () => ({ slug: 'test-portfolio' }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+}));
+
+// La página consulta la sesión para redirigir a usuarios autenticados; aquí simulamos un visitante.
+vi.mock('@/lib/auth/AuthContext', () => ({
+  useAuth: () => ({ isAuthenticated: false, loading: false, user: null }),
 }));
 
 import SharedPortfolioPage from '@/app/share/[slug]/page';

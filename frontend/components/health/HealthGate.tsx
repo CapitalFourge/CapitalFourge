@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef, ReactNode } from "react";
 import { motion } from "framer-motion";
+import { useIsClient } from "@/lib/use-client";
 import { Loader2, CheckCircle, AlertCircle, Clock, ChevronDown, ChevronUp } from "lucide-react";
 
 interface HealthCheck {
@@ -31,15 +32,10 @@ export function HealthGate({ children }: { children: ReactNode }) {
   const cancelledRef = useRef(false);
 
   // Lazy initializers - avoid setState in effects
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    setTrigger(1);
-  }, []);
+  const mounted = useIsClient();
 
   // Loading is derived from trigger state (0 = initial, >0 = checking or done)
-  const loading = trigger > 0 && !health;
+  const loading = mounted && !health;
 
   // Sync callback that triggers async via state
   const checkHealth = useCallback(() => {
@@ -48,7 +44,7 @@ export function HealthGate({ children }: { children: ReactNode }) {
 
   // Handle async in useEffect
   useEffect(() => {
-    if (trigger === 0) return; // Skip initial render
+    if (!mounted) return; // el primer chequeo corre al montar en el cliente
 
     cancelledRef.current = false;
 
@@ -75,7 +71,7 @@ export function HealthGate({ children }: { children: ReactNode }) {
     return () => {
       cancelledRef.current = true;
     };
-  }, [trigger]);
+  }, [trigger, mounted]);
 
   useEffect(() => {
     const interval = setInterval(() => setTrigger(t => t + 1), 30000);

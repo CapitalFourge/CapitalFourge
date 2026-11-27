@@ -106,7 +106,6 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
     return [...(q ? assets : []), ...portfolios, ...pages];
   }, [query, searchData, portData]);
 
-  useEffect(() => setActive(0), [query]);
 
   const go = useCallback(
     (item: Item | undefined) => {
@@ -152,7 +151,10 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
             <input
               autoFocus
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setActive(0);
+              }}
               placeholder="Busca un activo (AAPL, BTC…), un portafolio o una pantalla"
               className="h-12 flex-1 bg-transparent text-sm text-white placeholder:text-slate-500 focus:outline-none"
               aria-label="Buscar"

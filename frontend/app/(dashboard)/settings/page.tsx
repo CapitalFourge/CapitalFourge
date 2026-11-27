@@ -292,12 +292,12 @@ export default function SettingsPage() {
   };
 
   if (loading) {
-    return <div className="p-8 text-sm uppercase tracking-[0.26em] text-slate-400">Cargando configuración...</div>;
+    return <div className="p-8 text-sm uppercase tracking-[0.1em] text-slate-400">Cargando configuración...</div>;
   }
 
   if (error) {
     return (
-      <div className="rounded-[1.75rem] border border-red-400/20 bg-red-500/10 p-8 text-red-200">
+      <div className="rounded-xl border border-red-400/20 bg-red-500/10 p-8 text-red-200">
         <h2 className="text-lg font-semibold">No fue posible cargar configuración</h2>
         <p className="mt-2 text-sm text-red-100/80">{error.message}</p>
       </div>
@@ -316,20 +316,20 @@ export default function SettingsPage() {
       <section className="panel flex flex-col gap-6 p-6 sm:flex-row sm:items-end sm:justify-between sm:p-7">
         <div>
           <p className="eyebrow">Preferencias del workspace</p>
-          <h1 className="mt-3 text-4xl font-semibold tracking-[-0.05em] text-white sm:text-5xl">Configuración.</h1>
+          <h1 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-[28px]">Configuración</h1>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-300 sm:text-base">
             Ajusta tu perfil, seguridad y salida de reportes sin salir de la misma capa operativa.
           </p>
         </div>
 
-        <Badge className="rounded-full border-white/10 bg-white/[0.04] px-4 py-2 text-xs uppercase tracking-[0.24em] text-slate-300">
+        <Badge className="rounded-full border-white/10 bg-white/[0.04] px-4 py-2 text-xs uppercase tracking-[0.1em] text-slate-300">
           Build estable
         </Badge>
       </section>
 
       {message && (
         <div
-          className={`flex items-center gap-3 rounded-[1.5rem] border px-5 py-4 ${
+          className={`flex items-center gap-3 rounded-xl border px-5 py-4 ${
             message.type === "success"
               ? "border-emerald-300/25 bg-emerald-300/10 text-emerald-100"
               : "border-red-400/20 bg-red-500/10 text-red-100"
@@ -368,33 +368,33 @@ export default function SettingsPage() {
             <form onSubmit={handleUpdateProfile} className="space-y-6">
               <div className="grid gap-5 md:grid-cols-2">
                 <div className="space-y-2">
-                  <label className="text-xs uppercase tracking-[0.24em] text-slate-400">Usuario</label>
+                  <label className="text-xs uppercase tracking-[0.1em] text-slate-400">Usuario</label>
                   <Input
                     value={username}
                     onChange={(event) => setUsername(event.target.value)}
-                    className="h-14 rounded-2xl border-white/10 bg-white/[0.04] text-white"
+                    className="h-14 rounded-xl border-white/10 bg-white/[0.04] text-white"
                     placeholder="Nombre de usuario"
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-xs uppercase tracking-[0.24em] text-slate-400">Correo</label>
+                  <label className="text-xs uppercase tracking-[0.1em] text-slate-400">Correo</label>
                   <Input
                     type="email"
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
-                    className="h-14 rounded-2xl border-white/10 bg-white/[0.04] text-white"
+                    className="h-14 rounded-xl border-white/10 bg-white/[0.04] text-white"
                     placeholder="correo@ejemplo.com"
                   />
                 </div>
               </div>
 
               <div className="space-y-3">
-                <label className="text-xs uppercase tracking-[0.24em] text-slate-400">Idioma</label>
+                <label className="text-xs uppercase tracking-[0.1em] text-slate-400">Idioma</label>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <button
                     type="button"
                     onClick={() => setLanguage("ES")}
-                    className={`rounded-[1.4rem] border px-4 py-4 text-left transition ${
+                    className={`rounded-lg border px-4 py-4 text-left transition ${
                       language === "ES"
                         ? "border-emerald-300/40 bg-emerald-300/10 text-white"
                         : "border-white/10 bg-white/[0.03] text-slate-300"
@@ -406,7 +406,7 @@ export default function SettingsPage() {
                   <button
                     type="button"
                     onClick={() => setLanguage("EN")}
-                    className={`rounded-[1.4rem] border px-4 py-4 text-left transition ${
+                    className={`rounded-lg border px-4 py-4 text-left transition ${
                       language === "EN"
                         ? "border-emerald-300/40 bg-emerald-300/10 text-white"
                         : "border-white/10 bg-white/[0.03] text-slate-300"
@@ -418,7 +418,7 @@ export default function SettingsPage() {
                 </div>
               </div>
 
-              <Button className="h-12 rounded-2xl bg-emerald-300 px-6 text-slate-950 hover:bg-emerald-200" disabled={updatingProfile}>
+              <Button className="h-12 rounded-xl bg-emerald-300 px-6 text-slate-950 hover:bg-emerald-200" disabled={updatingProfile}>
                 {updatingProfile ? <Loader2 className="h-4 w-4 animate-spin" /> : "Guardar cambios"}
               </Button>
             </form>
@@ -427,40 +427,40 @@ export default function SettingsPage() {
           {activeTab === "security" && (
             <form onSubmit={handleChangePassword} className="space-y-6">
               <div className="space-y-2">
-                <label className="text-xs uppercase tracking-[0.24em] text-slate-400">Contraseña actual</label>
+                <label className="text-xs uppercase tracking-[0.1em] text-slate-400">Contraseña actual</label>
                 <Input
                   type="password"
                   value={oldPassword}
                   onChange={(event) => setOldPassword(event.target.value)}
-                  className="h-14 rounded-2xl border-white/10 bg-white/[0.04] text-white"
+                  className="h-14 rounded-xl border-white/10 bg-white/[0.04] text-white"
                   required
                 />
               </div>
 
               <div className="grid gap-5 md:grid-cols-2">
                 <div className="space-y-2">
-                  <label className="text-xs uppercase tracking-[0.24em] text-slate-400">Nueva contraseña</label>
+                  <label className="text-xs uppercase tracking-[0.1em] text-slate-400">Nueva contraseña</label>
                   <Input
                     type="password"
                     value={newPassword}
                     onChange={(event) => setNewPassword(event.target.value)}
-                    className="h-14 rounded-2xl border-white/10 bg-white/[0.04] text-white"
+                    className="h-14 rounded-xl border-white/10 bg-white/[0.04] text-white"
                     required
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-xs uppercase tracking-[0.24em] text-slate-400">Confirmar contraseña</label>
+                  <label className="text-xs uppercase tracking-[0.1em] text-slate-400">Confirmar contraseña</label>
                   <Input
                     type="password"
                     value={confirmPassword}
                     onChange={(event) => setConfirmPassword(event.target.value)}
-                    className="h-14 rounded-2xl border-white/10 bg-white/[0.04] text-white"
+                    className="h-14 rounded-xl border-white/10 bg-white/[0.04] text-white"
                     required
                   />
                 </div>
               </div>
 
-              <div className="rounded-[1.5rem] border border-amber-300/20 bg-amber-300/10 p-5">
+              <div className="rounded-xl border border-amber-300/20 bg-amber-300/10 p-5">
                 <div className="flex items-start gap-3">
                   <AlertCircle className="mt-0.5 h-5 w-5 text-amber-200" />
                   <div>
@@ -473,7 +473,7 @@ export default function SettingsPage() {
               </div>
 
               <div className="flex flex-wrap gap-3">
-                <Button className="h-12 rounded-2xl bg-emerald-300 px-6 text-slate-950 hover:bg-emerald-200" disabled={changingPassword}>
+                <Button className="h-12 rounded-xl bg-emerald-300 px-6 text-slate-950 hover:bg-emerald-200" disabled={changingPassword}>
                   {changingPassword ? <Loader2 className="h-4 w-4 animate-spin" /> : "Actualizar credenciales"}
                 </Button>
                 <Button
@@ -481,7 +481,7 @@ export default function SettingsPage() {
                   variant="outline"
                   onClick={handleRepairBalance}
                   disabled={repairingBalance}
-                  className="h-12 rounded-2xl border-white/10 bg-white/[0.03] text-slate-200 hover:bg-white/[0.06]"
+                  className="h-12 rounded-xl border-white/10 bg-white/[0.03] text-slate-200 hover:bg-white/[0.06]"
                 >
                   {repairingBalance ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
                   Reconciliar balance
@@ -492,7 +492,7 @@ export default function SettingsPage() {
 
           {activeTab === "reports" && (
             <div className="space-y-6">
-              <div className="rounded-[1.5rem] border border-white/10 bg-white/[0.03] p-5">
+              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
                 <p className="text-lg font-semibold text-white">Exportación PDF</p>
                 <p className="mt-2 text-sm leading-7 text-slate-400">
                   Genera reportes por cartera con el estado actual de la información disponible.
@@ -502,16 +502,16 @@ export default function SettingsPage() {
               {data?.portfolios?.length > 0 ? (
                 <div className="grid gap-4">
                   {data.portfolios.map((portfolio: { id: string; name: string }) => (
-                    <div key={portfolio.id} className="flex flex-col gap-4 rounded-[1.5rem] border border-white/10 bg-white/[0.03] p-5 sm:flex-row sm:items-center sm:justify-between">
+                    <div key={portfolio.id} className="flex flex-col gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-5 sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         <p className="text-lg font-semibold text-white">{portfolio.name}</p>
-                        <p className="mt-1 font-mono text-xs uppercase tracking-[0.22em] text-slate-500">
+                        <p className="mt-1 font-mono text-xs uppercase tracking-[0.1em] text-slate-500">
                           ID {portfolio.id.slice(0, 10)}
                         </p>
                       </div>
                       <Button
                         onClick={() => downloadReport(portfolio.id, portfolio.name)}
-                        className="h-11 rounded-2xl bg-emerald-300 px-5 text-slate-950 hover:bg-emerald-200"
+                        className="h-11 rounded-xl bg-emerald-300 px-5 text-slate-950 hover:bg-emerald-200"
                       >
                         <Download className="h-4 w-4" />
                         Descargar reporte
@@ -520,7 +520,7 @@ export default function SettingsPage() {
                   ))}
                 </div>
               ) : (
-                <div className="rounded-[1.5rem] border border-dashed border-white/10 p-8 text-center text-sm text-slate-400">
+                <div className="rounded-xl border border-dashed border-white/10 p-8 text-center text-sm text-slate-400">
                   No hay portafolios disponibles para exportar.
                 </div>
               )}
@@ -529,7 +529,7 @@ export default function SettingsPage() {
 
           {activeTab === "feedback" && (
             <div className="space-y-6">
-              <div className="rounded-[1.5rem] border border-white/10 bg-white/[0.03] p-5">
+              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
                 <p className="text-lg font-semibold text-white">Comentarios, quejas y reclamos</p>
                 <p className="mt-2 text-sm leading-7 text-slate-300">
                   Tu opinión es muy importante. Envía sugerencias, reporta problemas o cuéntanos cómo podemos mejorar Capital Fourge.
@@ -538,7 +538,7 @@ export default function SettingsPage() {
 
               <form onSubmit={handleSubmitFeedback} className="space-y-5">
                 <div className="space-y-2">
-                  <label className="text-xs uppercase tracking-[0.24em] text-slate-400">Categoría</label>
+                  <label className="text-xs uppercase tracking-[0.1em] text-slate-400">Categoría</label>
                   <div className="flex flex-wrap gap-2">
                     {(Object.keys(feedbackCategories) as FeedbackCategoryInput[]).map((option) => {
                       const active = feedbackCategory === option;
@@ -561,11 +561,11 @@ export default function SettingsPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs uppercase tracking-[0.24em] text-slate-400">Tu mensaje</label>
+                  <label className="text-xs uppercase tracking-[0.1em] text-slate-400">Tu mensaje</label>
                   <textarea
                     value={feedbackMessage}
                     onChange={(event) => setFeedbackMessage(event.target.value)}
-                    className="h-32 w-full rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-sm text-white placeholder:text-slate-500 outline-none"
+                    className="h-32 w-full rounded-xl border border-white/10 bg-white/[0.04] p-4 text-sm text-white placeholder:text-slate-500 outline-none"
                     placeholder="Describe tu comentario, queja o sugerencia con el mayor detalle posible..."
                   />
                 </div>
@@ -573,7 +573,7 @@ export default function SettingsPage() {
                 <Button
                   type="submit"
                   disabled={submittingFeedback}
-                  className="h-12 rounded-2xl bg-emerald-300 px-6 text-slate-950 hover:bg-emerald-200"
+                  className="h-12 rounded-xl bg-emerald-300 px-6 text-slate-950 hover:bg-emerald-200"
                 >
                   {submittingFeedback ? <Loader2 className="h-4 w-4 animate-spin" /> : "Enviar comentario"}
                 </Button>
@@ -581,12 +581,12 @@ export default function SettingsPage() {
 
               {feedbacks.length > 0 ? (
                 <div className="space-y-3">
-                  <p className="text-xs uppercase tracking-[0.24em] text-slate-400">Mis comentarios anteriores</p>
+                  <p className="text-xs uppercase tracking-[0.1em] text-slate-400">Mis comentarios anteriores</p>
                   {feedbacks.map((feedback: Record<string, unknown>) => (
-                    <div key={feedback.id as string} className="rounded-[1.4rem] border border-white/10 bg-white/[0.03] p-4">
+                    <div key={feedback.id as string} className="rounded-lg border border-white/10 bg-white/[0.03] p-4">
                       <div className="flex items-center justify-between">
-                        <p className="text-xs uppercase tracking-[0.22em] text-slate-400">{feedback.category as string}</p>
-                        <span className="text-[10px] font-mono uppercase tracking-[0.22em] text-slate-500">
+                        <p className="text-xs uppercase tracking-[0.1em] text-slate-400">{feedback.category as string}</p>
+                        <span className="text-[10px] font-mono uppercase tracking-[0.1em] text-slate-500">
                           {new Date(feedback.createdAt as string).toLocaleDateString("es-ES")}
                         </span>
                       </div>
@@ -598,7 +598,7 @@ export default function SettingsPage() {
                   ))}
                 </div>
               ) : (
-                <p className="text-xs uppercase tracking-[0.24em] text-slate-500">Aún no has enviado comentarios.</p>
+                <p className="text-xs uppercase tracking-[0.1em] text-slate-500">Aún no has enviado comentarios.</p>
               )}
             </div>
           )}

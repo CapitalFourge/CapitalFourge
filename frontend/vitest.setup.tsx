@@ -53,14 +53,29 @@ vi.mock('lucide-react', async (importOriginal) => {
   };
 });
 
-// Mock framer-motion
-vi.mock('framer-motion', () => ({
-  motion: {
-    div: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => <div {...props}>{children}</div>,
-    section: ({ children, ...props }: React.HTMLAttributes<HTMLSectionElement>) => <section {...props}>{children}</section>,
-  },
-  AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}));
+// Mock framer-motion: cualquier motion.<tag> se renderiza como el elemento HTML,
+// sin las props de animación (initial, animate, variants…).
+vi.mock('framer-motion', async () => {
+  const React = await import('react');
+  const MOTION_PROPS = new Set(['initial', 'animate', 'exit', 'variants', 'transition', 'custom', 'whileHover', 'whileTap', 'whileInView', 'layout', 'layoutId', 'viewport']);
+  const cache = new Map<string, React.ComponentType<Record<string, unknown>>>();
+  const motion = new Proxy({}, {
+    get: (_target, tag: string) => {
+      if (!cache.has(tag)) {
+        const Comp = ({ children, ...props }: Record<string, unknown>) => {
+          const clean = Object.fromEntries(Object.entries(props).filter(([k]) => !MOTION_PROPS.has(k)));
+          return React.createElement(tag, clean, children as React.ReactNode);
+        };
+        cache.set(tag, Comp);
+      }
+      return cache.get(tag);
+    },
+  });
+  return {
+    motion,
+    AnimatePresence: ({ children }: { children: React.ReactNode }) => React.createElement(React.Fragment, null, children),
+  };
+});
 
 // Mock @radix-ui/react-dialog
 vi.mock('@radix-ui/react-dialog', () => ({

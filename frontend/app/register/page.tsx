@@ -66,7 +66,7 @@ export default function RegisterPage() {
       <div className="pointer-events-none absolute right-[-4rem] top-24 h-64 w-64 rounded-full bg-emerald-400/16 blur-[120px]" />
       <div className="pointer-events-none absolute left-0 top-0 h-72 w-72 rounded-full bg-blue-400/14 blur-[140px]" />
 
-      <div className="relative mx-auto grid min-h-[calc(100vh-3rem)] max-w-6xl overflow-hidden rounded-[2rem] border border-white/10 bg-slate-950/45 backdrop-blur-2xl lg:grid-cols-[0.92fr_1.08fr]">
+      <div className="relative mx-auto grid min-h-[calc(100vh-3rem)] max-w-6xl overflow-hidden rounded-xl border border-white/10 bg-slate-950/45 backdrop-blur-2xl lg:grid-cols-[0.92fr_1.08fr]">
         <section className="flex items-center border-b border-white/10 p-6 sm:p-8 lg:border-b-0 lg:border-r lg:p-12">
           <motion.div initial={{ opacity: 0, x: -18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.55 }} className="w-full">
             <Link href="/" className="inline-flex items-center gap-3">

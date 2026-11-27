@@ -60,7 +60,7 @@ export default function LeaderboardPage() {
   }, [data, searchTerm]);
 
   if (error) return (
-    <div className="rounded-[1.75rem] border border-red-400/20 bg-red-500/10 p-8 text-red-200">
+    <div className="rounded-xl border border-red-400/20 bg-red-500/10 p-8 text-red-200">
       <h2 className="text-lg font-semibold">Error al cargar el ranking</h2>
       <p className="mt-2 text-sm">{error.message}</p>
     </div>
@@ -85,7 +85,7 @@ export default function LeaderboardPage() {
               description="El leaderboard muestra los portafolios públicos con mejor rendimiento. Compara tus resultados con otros traders y aprende de sus estrategias. Solo los portafolios marcados como públicos aparecen aquí."
             />
           </div>
-          <h1 className="mt-4 text-5xl font-bold tracking-tight text-white sm:text-6xl">
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-[28px]">
             TOP Estrategias Globales.
           </h1>
           <p className="mt-6 text-lg leading-8 text-slate-300">
@@ -132,7 +132,7 @@ export default function LeaderboardPage() {
             >
               <Card className="panel hover:bg-white/[0.04] transition-colors border-white/5">
                 <CardContent className="flex items-center gap-6 p-6">
-                  <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-2xl font-black ${
+                  <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-2xl font-black ${
                     index === 0 ? "bg-amber-300 text-amber-950 shadow-[0_0_20px_rgba(252,211,77,0.3)]" :
                     index === 1 ? "bg-slate-300 text-slate-950" :
                     index === 2 ? "bg-orange-400 text-orange-950" :
@@ -156,7 +156,7 @@ export default function LeaderboardPage() {
                   </div>
 
                   <div className="text-right hidden sm:block px-6">
-                    <p className="text-[10px] uppercase tracking-[0.2em] text-slate-500">Rendimiento</p>
+                    <p className="text-[10px] uppercase tracking-[0.1em] text-slate-500">Rendimiento</p>
                     <p className={`text-2xl font-black ${portfolio.performance >= 0 ? "text-emerald-300" : "text-red-400"}`}>
                       {portfolio.performance >= 0 ? "+" : ""}{portfolio.performance.toFixed(2)}%
                     </p>

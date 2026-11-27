@@ -144,6 +144,8 @@ export function OrdersDialog({ portfolioId, open, onOpenChange }: OrdersDialogPr
           { query: ME_QUERY },
           { query: PORTFOLIOS_QUERY },
           { query: DASHBOARD_QUERY, variables: { sort: "volatile", limit: 8 } },
+      // Queries activas de las pantallas (por nombre): así se refrescan aunque usen otros campos.
+      "GetDashboardData", "GetPortfolioDetail", "GetPortfolios", "GetTransactions", "GetPendingLimitOrders",
         ],
         awaitRefetchQueries: true,
         onCompleted: () => {
@@ -175,8 +177,8 @@ export function OrdersDialog({ portfolioId, open, onOpenChange }: OrdersDialogPr
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="glass border-none text-white sm:max-w-2xl max-h-[80vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle className="text-2xl font-bold tracking-tighter uppercase italic">
-                        Órdenes Limitadas
+                    <DialogTitle className="text-lg font-semibold tracking-tight">
+                        Órdenes límite
                     </DialogTitle>
                 </DialogHeader>
 

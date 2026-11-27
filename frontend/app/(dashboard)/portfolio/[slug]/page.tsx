@@ -1,87 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { gql, useQuery } from "@apollo/client";
-import { Copy, Globe, History, List, PieChart, RefreshCcw, Share2, ShoppingCart, Wallet } from "lucide-react";
+import { gql, useMutation, useQuery } from "@apollo/client";
+import { ArrowDownToLine, ArrowLeft, ArrowUpFromLine, Copy, Globe, ListOrdered, Lock, ShoppingCart } from "lucide-react";
 import { useParams } from "next/navigation";
-import { useState } from "react";
-import { useMutation } from "@apollo/client";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { CashActionDialog } from "@/components/trading/cash-action-dialog";
 import { OrdersDialog } from "@/components/trading/orders-dialog";
 import { PositionActionDialog } from "@/components/trading/position-action-dialog";
-import { Badge } from "@/components/ui/badge";
+import { TradeDialog } from "@/components/trading/trade-dialog";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PortfolioValueChart } from "@/components/charts/PortfolioValueChart";
-
-const PORTFOLIOS_QUERY = gql`
-  query GetPortfolios {
-    portfolios {
-      id
-      name
-      performance
-      positions {
-        id
-        symbol
-        quantity
-        averagePurchasePrice
-        currentPrice
-      }
-    }
-  }
-`;
-
-const DASHBOARD_QUERY = gql`
-  query GetDashboardData($sort: String!, $limit: Int!) {
-    me {
-      id
-      username
-      cashBalance
-      lockedBalance
-    }
-    portfolios {
-      id
-      name
-      performance
-      positions {
-        id
-        symbol
-        quantity
-        averagePurchasePrice
-        currentPrice
-      }
-    }
-    assetMovers(sort: $sort, limit: $limit) {
-      topGainers {
-        symbol
-        name
-        price
-        changePercent
-        changeValue
-        volume
-      }
-      topLosers {
-        symbol
-        name
-        price
-        changePercent
-        changeValue
-        volume
-      }
-      mostTraded {
-        symbol
-        name
-        price
-        changePercent
-        changeValue
-        volume
-      }
-    }
-  }
-`;
+import { InfoTooltip } from "@/components/ui/info-tooltip";
+import { EquityChart, buildEquityCurve } from "@/components/charts/EquityChart";
+import {
+  ASSET_CLASS_COLORS,
+  assetClassOf,
+  formatPct,
+  formatPrice,
+  formatQty,
+  formatSignedUSD,
+  formatUSD,
+  trendClass,
+} from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 const PORTFOLIO_DETAIL_QUERY = gql`
   query GetPortfolioDetail($slug: String!) {
@@ -170,6 +113,15 @@ interface Portfolio {
   transactions: Transaction[];
 }
 
+const TX_META: Record<string, { label: string; tone: string }> = {
+  BUY: { label: "Compra", tone: "text-gain bg-gain-soft" },
+  SELL: { label: "Venta", tone: "text-loss bg-loss-soft" },
+  DEPOSIT: { label: "Asignación", tone: "text-sky-300 bg-sky-400/10" },
+  WITHDRAWAL: { label: "Retiro", tone: "text-amber-300 bg-amber-300/10" },
+};
+
+const btnSecondary = "h-9 gap-2 rounded-lg border border-white/10 bg-[var(--ink-2)] text-slate-200 hover:bg-[var(--ink-3)]";
+
 export default function PortfolioDetailPage() {
   const { slug } = useParams();
   const [ordersDialogOpen, setOrdersDialogOpen] = useState(false);
@@ -179,304 +131,352 @@ export default function PortfolioDetailPage() {
   const portfolioSlug = Array.isArray(slug) ? slug[0] : slug;
   const { data, loading, error } = useQuery(PORTFOLIO_DETAIL_QUERY, {
     variables: { slug: portfolioSlug },
-    fetchPolicy: "network-only",
+    fetchPolicy: "cache-and-network",
+    pollInterval: 60000,
   });
 
-  const formatCurrency = (val: number) =>
-    new Intl.NumberFormat("es-ES", {
-      style: "currency",
-      currency: "USD",
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(val);
-
-  const [toggleVisibility] = useMutation(TOGGLE_VISIBILITY, {
-    refetchQueries: [
-      { query: PORTFOLIO_DETAIL_QUERY, variables: { slug: portfolioSlug } },
-      { query: PORTFOLIOS_QUERY },
-      { query: DASHBOARD_QUERY, variables: { sort: "volatile", limit: 8 } },
-    ],
-    awaitRefetchQueries: true
+  const [toggleVisibility, { loading: toggling }] = useMutation(TOGGLE_VISIBILITY, {
+    refetchQueries: ["GetPortfolioDetail", "GetPortfolios", "GetDashboardData"],
+    awaitRefetchQueries: true,
   });
 
-  if (loading) {
-    return <div className="p-8 text-sm uppercase tracking-[0.26em] text-slate-400">Cargando portafolio...</div>;
-  }
+  const portfolio = data?.portfolioBySlug as Portfolio | undefined;
 
-  const portfolioName = data?.portfolioBySlug?.name;
+  const rows = useMemo(() => {
+    if (!portfolio) return [];
+    const total = portfolio.positions.reduce((s, p) => s + p.quantity * (p.currentPrice || p.averagePurchasePrice), 0) || 1;
+    return portfolio.positions
+      .map((p) => {
+        const price = p.currentPrice || p.averagePurchasePrice;
+        const value = p.quantity * price;
+        const cost = p.quantity * p.averagePurchasePrice;
+        return { ...p, price, value, cost, pnl: value - cost, pnlPct: cost > 0 ? ((value - cost) / cost) * 100 : 0, weight: (value / total) * 100 };
+      })
+      .sort((a, b) => b.value - a.value);
+  }, [portfolio]);
 
-  if (error || !portfolioName) {
+  const equity = useMemo(
+    () => (portfolio ? buildEquityCurve(portfolio.transactions, portfolio.totalValue ?? 0) : []),
+    [portfolio]
+  );
+
+  if (loading && !data) {
     return (
-      <div className="rounded-[1.75rem] border border-red-400/20 bg-red-500/10 p-8 text-red-200">
-        <h2 className="text-lg font-semibold">No fue posible cargar el portafolio</h2>
-        <p className="mt-2 text-sm text-red-100/80">{error?.message || "Nombre de portafolio no encontrado"}</p>
+      <div className="space-y-6" aria-busy="true">
+        <div className="skeleton h-9 w-72" />
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="skeleton h-[104px]" />
+          ))}
+        </div>
+        <div className="skeleton h-[360px]" />
       </div>
     );
   }
 
-  if (!data?.portfolioBySlug) {
+  if (error || !portfolio) {
     return (
-      <div className="rounded-[1.75rem] border border-red-400/20 bg-red-500/10 p-8 text-red-200">
-        <h2 className="text-lg font-semibold">Portafolio no encontrado</h2>
-        <p className="mt-2 text-sm text-red-100/80">El portafolio no existe o no tienes permisos para verlo</p>
+      <div className="panel border-rose-400/20 p-8">
+        <h2 className="text-lg font-semibold text-rose-200">No fue posible cargar el portafolio</h2>
+        <p className="mt-2 text-sm text-rose-100/70">{error?.message || "El portafolio no existe o no tienes permisos para verlo."}</p>
+        <Link href="/portfolio" className="mt-4 inline-flex items-center gap-1 text-sm text-slate-300 hover:text-white">
+          <ArrowLeft className="h-4 w-4" /> Volver a portafolios
+        </Link>
       </div>
     );
   }
-
-  const portfolio = data.portfolioBySlug as Portfolio;
-  const userCashBalance = data?.me?.cashBalance || 0;
-  const userLockedBalance = data?.me?.lockedBalance || 0;
 
   const isOwner = data?.me?.id === portfolio.userId;
+  // allocatedCash ya excluye lo reservado: al crear una orden límite el backend mueve
+  // el importe de allocatedCash a lockedCash (PortfolioService). totalValue = posiciones + ambos.
+  const availableCash = portfolio.allocatedCash ?? 0;
+  const lockedCash = portfolio.lockedCash ?? 0;
+  const totalValue = portfolio.totalValue ?? 0;
+  const positionsValue = rows.reduce((s, r) => s + r.value, 0);
+  const netContributed = (portfolio.totalAssigned ?? 0) - (portfolio.totalWithdrawn ?? 0);
+  const result = totalValue - netContributed;
+  const unrealized = rows.reduce((s, r) => s + r.pnl, 0);
+  const cashPct = totalValue > 0 ? ((availableCash + lockedCash) / totalValue) * 100 : 0;
+  const top = rows[0];
+  const best = [...rows].sort((a, b) => b.pnlPct - a.pnlPct)[0];
+  const worst = [...rows].sort((a, b) => a.pnlPct - b.pnlPct)[0];
+  const transactions = [...portfolio.transactions].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
-  // Use backend-provided fields for accurate portfolio metrics
-  const allocatedCash = portfolio?.allocatedCash ?? 0;
-  const lockedCash = portfolio?.lockedCash ?? 0;
-  const totalAssigned = portfolio?.totalAssigned ?? 0;
-  const totalValue = portfolio?.totalValue ?? 0;
-  const availableCash = allocatedCash - lockedCash;  // Dinero disponible para invertir
-  const positionsUsdValue = totalValue - allocatedCash;  // Valor en activos (totalValue = positions + allocatedCash + lockedCash)
+  const copyLink = async () => {
+    const url = `${window.location.origin}/share/${portfolio.shareSlug}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Enlace copiado al portapapeles");
+    } catch {
+      toast.message("Copia este enlace", { description: url });
+    }
+  };
 
-  // Use backend performance (based on totalAssigned vs totalValue)
-  const totalPerformance = portfolio?.performance ?? 0;
+  const onToggle = async () => {
+    try {
+      await toggleVisibility({ variables: { portfolioId: portfolio.id, isPublic: !portfolio.isPublic } });
+      toast.success(portfolio.isPublic ? "El portafolio ahora es privado" : "El portafolio ahora es público y aparece en el ranking");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "No se pudo cambiar la visibilidad");
+    }
+  };
+
+  const kpis = [
+    { label: "Valor total", value: formatUSD(totalValue), sub: `Aportado neto ${formatUSD(netContributed, { decimals: 0 })}` },
+    {
+      label: "Resultado",
+      value: formatSignedUSD(result),
+      valueClass: trendClass(result),
+      sub: `${formatPct(portfolio.performance)} sobre lo aportado`,
+      help: "Valor total menos (asignado − retirado). Incluye ganancias realizadas y no realizadas.",
+    },
+    {
+      label: "Efectivo disponible",
+      value: formatUSD(availableCash),
+      sub: lockedCash > 0 ? `${formatUSD(lockedCash)} reservado en órdenes` : `${cashPct.toFixed(1)}% del portafolio`,
+      help: "Efectivo libre para comprar. Lo reservado está bloqueado por órdenes límite pendientes.",
+    },
+    {
+      label: "Valor en activos",
+      value: formatUSD(positionsValue),
+      sub: `${formatSignedUSD(unrealized)} no realizado`,
+      subClass: trendClass(unrealized),
+    },
+  ];
+
   return (
     <div className="space-y-6">
-      <section className="panel flex flex-col gap-6 p-6 sm:p-7 xl:flex-row xl:items-end xl:justify-between">
-        <div>
-          <p className="eyebrow">Detalle de cartera</p>
-          <h1 className="mt-3 text-4xl font-semibold tracking-[-0.05em] text-white sm:text-5xl">{portfolio.name}</h1>
-          <p className="mt-3 text-sm uppercase tracking-[0.22em] text-slate-400">{portfolio.description || "Sin descripción"}</p>
-        </div>
-
-        <div className="flex flex-wrap gap-3">
-          <Button asChild className="h-11 rounded-2xl bg-emerald-300 text-slate-950 hover:bg-emerald-200 font-semibold">
-            <Link href="/explorer">
-              <ShoppingCart className="h-4 w-4" />
-              Comprar activos
-            </Link>
-          </Button>
-
-          <Button
-            onClick={() => setOrdersDialogOpen(true)}
-            variant="outline"
-            className="h-11 rounded-2xl border-white/10 bg-white/[0.03] text-slate-200 hover:bg-white/[0.06] font-medium"
-          >
-            <List className="h-4 w-4" />
-            Ver órdenes
-          </Button>
-
-          <CashActionDialog portfolioId={portfolio.id} initialType="deposit">
-            <Button className="h-11 rounded-2xl border border-emerald-300/30 bg-emerald-300/8 px-5 text-sm font-semibold text-emerald-200 shadow-[0_0_0_1px_rgba(110,231,183,0.08)] hover:bg-emerald-400/14 hover:text-emerald-100">
-              <RefreshCcw className="h-4 w-4" />
-              Asignar fondos
-            </Button>
-          </CashActionDialog>
-
-          <CashActionDialog portfolioId={portfolio.id} initialType="withdraw">
-            <Button className="h-11 rounded-2xl border border-rose-300/30 bg-rose-300/8 px-5 text-sm font-semibold text-rose-200 shadow-[0_0_0_1px_rgba(251,113,133,0.08)] hover:bg-rose-400/14 hover:text-rose-100">
-              <Wallet className="h-4 w-4" />
-              Retirar fondos
-            </Button>
-          </CashActionDialog>
-
-          {portfolio.isPublic && (
-            <>
-              <Button
-                onClick={() => {
-                  const url = `${window.location.origin}/share/${portfolio.shareSlug}`;
-                  navigator.clipboard.writeText(url);
-                  toast.success("Link copiado al portapapeles");
-                }}
-                variant="outline"
-                className="h-11 rounded-2xl border-white/10 bg-white/[0.03] text-slate-400 hover:text-slate-200"
-              >
-                <Copy className="h-4 w-4" />
-                Copiar Link
-              </Button>
-
-              <Button
-                onClick={async () => {
-                  try {
-                    await toggleVisibility({
-                      variables: { portfolioId: portfolio.id, isPublic: !portfolio.isPublic }
-                    });
-                    toast.success(portfolio.isPublic ? "Cartera ahora es privada" : "Cartera ahora es pública");
-                  } catch (e) {
-                    toast.error(e instanceof Error ? e.message : "Error desconocido");
-                  }
-                }}
-                variant="outline"
-                className={`h-11 rounded-2xl border-white/10 transition ${portfolio.isPublic ? "bg-emerald-300/10 text-emerald-300 border-emerald-300/30" : "bg-white/[0.03] text-slate-400"}`}
-              >
-                {portfolio.isPublic ? <Share2 className="h-4 w-4" /> : <Globe className="h-4 w-4" />}
-                {portfolio.isPublic ? "Hacer Privada" : "Hacer Pública"}
-              </Button>
-            </>
-          )}
-        </div>
-      </section>
-
-      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <div className="metric-tile">
-          <p className="text-xs uppercase tracking-[0.24em] text-slate-400">Valor total</p>
-          <p className="mt-4 text-3xl font-semibold text-white">
-            {formatCurrency(totalValue)}
-          </p>
-        </div>
-        <div className="metric-tile">
-          <p className="text-xs uppercase tracking-[0.24em] text-slate-400">Rendimiento</p>
-          <p className={`mt-4 text-3xl font-semibold ${totalPerformance >= 0 ? "text-emerald-300" : "text-red-300"}`}>
-            {totalPerformance >= 0 ? "+" : ""}
-            {totalPerformance.toFixed(2)}%
-          </p>
-        </div>
-        <div className="metric-tile">
-          <p className="text-xs uppercase tracking-[0.24em] text-slate-400">Caja</p>
-          <p className="mt-4 text-3xl font-semibold text-white">
-            {formatCurrency(availableCash)}
-          </p>
-        </div>
-        <div className="metric-tile">
-          <p className="text-xs uppercase tracking-[0.24em] text-slate-400">En activos</p>
-          <p className="mt-4 text-3xl font-semibold text-white">
-            {formatCurrency(positionsUsdValue)}
-          </p>
-        </div>
-      </section>
-
-      {/* Portfolio Value Evolution Chart */}
-      <section className="panel border-white/10 p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-semibold text-white">Evolución del Valor del Portafolio</h2>
-        </div>
-        <PortfolioValueChart transactions={portfolio.transactions} currentTotalValue={totalValue} className="h-80" />
-      </section>
-
-      <div className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
-        <Card className="panel border-white/10 py-0">
-          <CardHeader className="px-6 pt-6">
-            <CardTitle className="flex items-center gap-2 text-xl font-semibold text-white">
-              <PieChart className="h-5 w-5 text-slate-400" />
-              Posiciones
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4 px-6 pb-6 pt-2">
-            {portfolio.positions.length === 0 ? (
-              <div className="rounded-[1.4rem] border border-dashed border-white/10 p-8 text-center text-sm text-slate-400">
-                No hay posiciones abiertas en esta cartera.
-              </div>
+      <header className="flex flex-col gap-4 2xl:flex-row 2xl:items-end 2xl:justify-between">
+        <div className="min-w-0">
+          <Link href="/portfolio" className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-300">
+            <ArrowLeft className="h-3.5 w-3.5" /> Portafolios
+          </Link>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-[28px]">{portfolio.name}</h1>
+            {portfolio.isPublic ? (
+              <span className="chip text-emerald-300">
+                <Globe className="h-3 w-3" /> Público
+              </span>
             ) : (
-              portfolio.positions.map((position: Position) => {
-                const usdValue = position.quantity * (position.currentPrice || 0);
-                const performance =
-                  position.averagePurchasePrice > 0 && position.currentPrice > 0
-                    ? ((position.currentPrice - position.averagePurchasePrice) / position.averagePurchasePrice) * 100
-                    : 0;
+              <span className="chip">
+                <Lock className="h-3 w-3" /> Privado
+              </span>
+            )}
+          </div>
+          <p className="mt-1 max-w-2xl text-sm text-slate-400">{portfolio.description || "Sin descripción"}</p>
+        </div>
 
-                return (
-                  <button
-                    key={position.symbol}
+        {isOwner && (
+          <div className="flex flex-wrap items-center gap-2">
+            <CashActionDialog portfolioId={portfolio.id} initialType="deposit">
+              <Button variant="secondary" className={btnSecondary}>
+                <ArrowDownToLine className="h-4 w-4" /> Asignar fondos
+              </Button>
+            </CashActionDialog>
+            <CashActionDialog portfolioId={portfolio.id} initialType="withdraw">
+              <Button variant="secondary" className={btnSecondary}>
+                <ArrowUpFromLine className="h-4 w-4" /> Retirar
+              </Button>
+            </CashActionDialog>
+            <Button variant="secondary" onClick={() => setOrdersDialogOpen(true)} className={btnSecondary}>
+              <ListOrdered className="h-4 w-4" /> Órdenes
+            </Button>
+            <Button variant="secondary" onClick={onToggle} disabled={toggling} className={btnSecondary}>
+              {portfolio.isPublic ? <Lock className="h-4 w-4" /> : <Globe className="h-4 w-4" />}
+              {portfolio.isPublic ? "Hacer privado" : "Hacer público"}
+            </Button>
+            {portfolio.isPublic && (
+              <Button variant="secondary" onClick={copyLink} className={btnSecondary} aria-label="Copiar enlace público">
+                <Copy className="h-4 w-4" />
+              </Button>
+            )}
+            <TradeDialog portfolios={[portfolio]} defaultType="buy">
+              <Button className="h-9 gap-2 rounded-lg font-semibold">
+                <ShoppingCart className="h-4 w-4" /> Operar
+              </Button>
+            </TradeDialog>
+          </div>
+        )}
+      </header>
+
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Indicadores del portafolio">
+        {kpis.map((k) => (
+          <div key={k.label} className="panel px-4 py-4">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-medium text-slate-400">{k.label}</p>
+              {k.help && <InfoTooltip title={k.label} description={k.help} />}
+            </div>
+            <p className={cn("num mt-2 text-[22px] font-semibold tracking-tight text-white", k.valueClass)}>{k.value}</p>
+            <p className={cn("num mt-1 truncate text-xs text-slate-500", k.subClass)}>{k.sub}</p>
+          </div>
+        ))}
+      </section>
+
+      <section className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-3">
+        <div className="panel xl:col-span-2">
+          <EquityChart title="Evolución del valor" subtitle="Valor tras cada operación y al precio actual" points={equity} className="h-[360px]" />
+        </div>
+        <div className="panel flex flex-col">
+          <div className="panel-header">
+            <h2 className="text-sm font-medium text-slate-300">Lectura del portafolio</h2>
+          </div>
+          <dl className="divide-y divide-white/[0.05] text-sm">
+            <div className="flex items-center justify-between px-5 py-3">
+              <dt className="text-slate-400">Posiciones abiertas</dt>
+              <dd className="num font-medium text-white">{rows.length}</dd>
+            </div>
+            <div className="flex items-center justify-between px-5 py-3">
+              <dt className="text-slate-400">Mayor posición</dt>
+              <dd className="num font-medium text-white">{top ? `${top.symbol} · ${top.weight.toFixed(1)}%` : "—"}</dd>
+            </div>
+            <div className="flex items-center justify-between px-5 py-3">
+              <dt className="text-slate-400">Mejor activo</dt>
+              <dd className={cn("num font-medium", trendClass(best?.pnlPct))}>{best ? `${best.symbol} ${formatPct(best.pnlPct)}` : "—"}</dd>
+            </div>
+            <div className="flex items-center justify-between px-5 py-3">
+              <dt className="text-slate-400">Peor activo</dt>
+              <dd className={cn("num font-medium", trendClass(worst?.pnlPct))}>{worst ? `${worst.symbol} ${formatPct(worst.pnlPct)}` : "—"}</dd>
+            </div>
+            <div className="flex items-center justify-between px-5 py-3">
+              <dt className="text-slate-400">Efectivo sin invertir</dt>
+              <dd className="num font-medium text-white">{cashPct.toFixed(1)}%</dd>
+            </div>
+          </dl>
+          <p className="mt-auto border-t border-white/[0.06] px-5 py-4 text-xs leading-relaxed text-slate-400">
+            {rows.length === 0
+              ? "Asigna fondos y compra tu primer activo para empezar a medir este portafolio."
+              : top && top.weight > 40
+                ? `${top.symbol} concentra ${top.weight.toFixed(0)}% de las posiciones. Repartir el riesgo entre más activos reduce el impacto de una mala noticia.`
+                : cashPct > 50
+                  ? "Más de la mitad del portafolio está en efectivo: el rendimiento dependerá poco del mercado."
+                  : "La exposición está repartida entre varios activos."}
+          </p>
+        </div>
+      </section>
+
+      <section className="panel overflow-hidden">
+        <div className="panel-header">
+          <div>
+            <h2 className="text-sm font-medium text-slate-300">Posiciones</h2>
+            <p className="text-xs text-slate-500">{isOwner ? "Haz clic en una fila para comprar más o vender" : "Composición actual"}</p>
+          </div>
+        </div>
+        {rows.length === 0 ? (
+          <div className="px-5 py-12 text-center text-sm text-slate-500">No hay posiciones abiertas en este portafolio.</div>
+        ) : (
+          <div className="overflow-x-auto scrollbar-subtle">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Activo</th>
+                  <th className="text-right">Cantidad</th>
+                  <th className="text-right">Precio medio</th>
+                  <th className="text-right">Precio actual</th>
+                  <th className="text-right">Valor</th>
+                  <th className="text-right">Ganancia</th>
+                  <th className="w-36">Peso</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr
+                    key={r.symbol}
+                    className={cn(isOwner && "cursor-pointer")}
                     onClick={() => {
-                      setSelectedPosition(position);
+                      if (!isOwner) return;
+                      setSelectedPosition(r);
                       setPositionActionDialogOpen(true);
                     }}
-                    className="flex w-full items-center justify-between rounded-[1.4rem] border border-white/10 bg-white/[0.03] p-4 text-left transition hover:bg-white/[0.06]"
+                    tabIndex={isOwner ? 0 : undefined}
+                    onKeyDown={(e) => {
+                      if (isOwner && (e.key === "Enter" || e.key === " ")) {
+                        e.preventDefault();
+                        setSelectedPosition(r);
+                        setPositionActionDialogOpen(true);
+                      }
+                    }}
                   >
-                    <div>
-                      <p className="text-lg font-semibold text-white">{position.symbol}</p>
-                      <p className="mt-1 text-xs uppercase tracking-[0.22em] text-slate-500">
-                        {position.quantity} unidades
-                      </p>
-                      <p className="mt-1 text-xs text-slate-400 font-mono">
-                        {formatCurrency(position.currentPrice || 0)}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-mono text-sm text-white">
-                        {formatCurrency(usdValue)}
-                      </p>
-                      <p className={`mt-1 text-xs ${performance >= 0 ? "text-emerald-300" : "text-red-300"}`}>
-                        {performance >= 0 ? "+" : ""}
-                        {performance.toFixed(2)}%
-                      </p>
-                    </div>
-                  </button>
-                );
-              })
-            )}
-          </CardContent>
-        </Card>
+                    <td>
+                      <div className="flex items-center gap-3">
+                        <span className="h-6 w-1 rounded-full" style={{ background: ASSET_CLASS_COLORS[assetClassOf(r.symbol)] }} aria-hidden />
+                        <span>
+                          <Link href={`/explorer/${encodeURIComponent(r.symbol)}`} onClick={(e) => e.stopPropagation()} className="ticker-sym block text-white hover:text-[var(--brand)]">
+                            {r.symbol}
+                          </Link>
+                          <span className="block text-[11px] text-slate-500">{assetClassOf(r.symbol)}</span>
+                        </span>
+                      </div>
+                    </td>
+                    <td className="text-right text-slate-300">{formatQty(r.quantity)}</td>
+                    <td className="text-right text-slate-400">{formatPrice(r.averagePurchasePrice)}</td>
+                    <td className="text-right text-slate-200">{formatPrice(r.price)}</td>
+                    <td className="text-right font-medium text-white">{formatUSD(r.value)}</td>
+                    <td className={cn("text-right", trendClass(r.pnl))}>
+                      <span className="block font-medium">{formatPct(r.pnlPct)}</span>
+                      <span className="block text-[11px] opacity-80">{formatSignedUSD(r.pnl)}</span>
+                    </td>
+                    <td>
+                      <div className="flex items-center gap-2">
+                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.06]">
+                          <div className="h-full rounded-full bg-slate-400/70" style={{ width: `${Math.min(100, r.weight)}%` }} />
+                        </div>
+                        <span className="num w-10 text-right text-xs text-slate-400">{r.weight.toFixed(0)}%</span>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
-        <Card className="panel border-white/10 py-0">
-          <CardHeader className="px-6 pt-6">
-            <CardTitle className="flex items-center gap-2 text-xl font-semibold text-white">
-              <History className="h-5 w-5 text-slate-400" />
-              Transacciones
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="px-0 pb-4 pt-2">
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-white/10 hover:bg-transparent">
-                    <TableHead className="px-6 text-xs uppercase tracking-[0.22em] text-slate-400">Fecha</TableHead>
-                    <TableHead className="text-xs uppercase tracking-[0.22em] text-slate-400">Operación</TableHead>
-                    <TableHead className="text-xs uppercase tracking-[0.22em] text-slate-400">Símbolo</TableHead>
-                    <TableHead className="text-xs uppercase tracking-[0.22em] text-slate-400">Cantidad</TableHead>
-                    <TableHead className="text-xs uppercase tracking-[0.22em] text-slate-400">Precio</TableHead>
-                    <TableHead className="pr-6 text-xs uppercase tracking-[0.22em] text-slate-400">Total</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {(() => {
-                    const sortedTxs = [...portfolio.transactions].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-                    const displayTxs = sortedTxs.slice(0, 5);
-                    return displayTxs.map((transaction: Transaction) => (
-                      <TableRow key={transaction.id} className="border-white/10 hover:bg-white/[0.03]">
-                        <TableCell className="px-6 text-xs text-slate-400">
-                          {new Date(transaction.timestamp).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            className={`rounded-full px-3 py-1 text-xs ${
-                              transaction.type === "BUY"
-                                ? "border-red-400/20 bg-red-500/10 text-red-100"
-                                : "border-emerald-300/20 bg-emerald-300/10 text-emerald-100"
-                            }`}
-                          >
-                            {transaction.type === "BUY" ? "Compra" : transaction.type === "SELL" ? "Venta" : transaction.type}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="font-medium text-white">{transaction.symbol}</TableCell>
-                        <TableCell className="font-mono text-sm text-slate-300">{transaction.quantity}</TableCell>
-                        <TableCell className="font-mono text-sm text-slate-300">{formatCurrency(transaction.price)}</TableCell>
-                        <TableCell className="pr-6 font-mono text-sm font-semibold text-white">
-                          {formatCurrency(transaction.totalAmount)}
-                        </TableCell>
-                      </TableRow>
-                    ));
-                  })()}
-                </TableBody>
-              </Table>
-            </div>
-            {portfolio.transactions.length > 5 && (
-              <div className="mt-4 text-center">
-                <a
-                  href="/transactions"
-                  className="inline-flex items-center gap-2 text-sm font-medium text-emerald-300 hover:text-emerald-200 transition"
-                >
-                  Ver todas las transacciones
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-external-link">
-                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                    <polyline points="15 3 21 3 21 9"></polyline>
-                    <line x1="10" x2="21" y1="14" y2="3"></line>
-                  </svg>
-                </a>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+      <section className="panel overflow-hidden">
+        <div className="panel-header">
+          <h2 className="text-sm font-medium text-slate-300">Últimos movimientos</h2>
+          <Link href="/transactions" className="text-xs font-medium text-slate-400 hover:text-white">
+            Ver historial completo
+          </Link>
+        </div>
+        {transactions.length === 0 ? (
+          <div className="px-5 py-10 text-center text-sm text-slate-500">Sin movimientos todavía.</div>
+        ) : (
+          <div className="overflow-x-auto scrollbar-subtle">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Operación</th>
+                  <th>Activo</th>
+                  <th className="text-right">Cantidad</th>
+                  <th className="text-right">Precio</th>
+                  <th className="text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {transactions.slice(0, 8).map((t) => {
+                  const meta = TX_META[t.type] ?? { label: t.type, tone: "text-slate-300 bg-white/5" };
+                  const isCash = t.type === "DEPOSIT" || t.type === "WITHDRAWAL";
+                  return (
+                    <tr key={t.id}>
+                      <td className="text-xs text-slate-400">
+                        {new Date(t.timestamp).toLocaleString("es-CO", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                      </td>
+                      <td>
+                        <span className={cn("rounded-md px-2 py-1 text-[11px] font-semibold", meta.tone)}>{meta.label}</span>
+                      </td>
+                      <td className="ticker-sym text-white">{isCash ? "USD" : t.symbol}</td>
+                      <td className="text-right text-slate-300">{isCash ? "—" : formatQty(t.quantity)}</td>
+                      <td className="text-right text-slate-300">{isCash ? "—" : formatPrice(t.price)}</td>
+                      <td className="text-right font-medium text-white">{formatUSD(t.totalAmount)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       <OrdersDialog portfolioId={portfolio.id} open={ordersDialogOpen} onOpenChange={setOrdersDialogOpen} />
 

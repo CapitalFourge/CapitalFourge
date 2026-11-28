@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -64,6 +65,8 @@ class LimitOrderIntegrationTest {
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.redis.host", redis::getHost);
         registry.add("spring.redis.port", redis::getFirstMappedPort);
+        // RedisConfig lee spring.redis.url: sin ella cae a localhost:6379 y falla al guardar tokens
+        registry.add("spring.redis.url", () -> "redis://" + redis.getHost() + ":" + redis.getFirstMappedPort());
         registry.add("spring.redis.ssl.enabled", () -> "false");
     }
 
@@ -91,17 +94,20 @@ class LimitOrderIntegrationTest {
         return userRepository.save(user);
     }
 
+    /** El efectivo de las órdenes límite vive en el portafolio (allocatedCash -> lockedCash), no en el usuario. */
+    private static final BigDecimal PORTFOLIO_CASH = new BigDecimal("10000");
+
     private Portfolio createTestPortfolio(User user) {
         Portfolio portfolio = new Portfolio(
             UUID.randomUUID(),
             "Test Portfolio",
             "Integration test portfolio",
             user.getId(),
-            List.of(),
-            List.of(),
-            List.of(),
-            BigDecimal.ZERO,
-            BigDecimal.ZERO,
+            new ArrayList<>(),
+            new ArrayList<>(),
+            new ArrayList<>(),
+            PORTFOLIO_CASH,
+            PORTFOLIO_CASH,
             BigDecimal.ZERO,
             0.0,
             false,
@@ -193,7 +199,6 @@ class LimitOrderIntegrationTest {
         // Given
         User user = createTestUser();
         Portfolio portfolio = createTestPortfolio(user);
-        BigDecimal initialCash = user.getCashBalance();
 
         // When - Create BUY_LIMIT order for $900 (3 shares @ 300)
         portfolioService.createLimitOrder(
@@ -207,10 +212,13 @@ class LimitOrderIntegrationTest {
             null
         );
 
-        // Then - Cash should be locked
+        // Then - $900 moves from the portfolio's allocated cash to its locked cash
+        Portfolio updated = portfolioRepository.findById(portfolio.getId()).orElseThrow();
+        assertEquals(0, new BigDecimal("9100").compareTo(updated.getAllocatedCash()));
+        assertEquals(0, new BigDecimal("900").compareTo(updated.getLockedCash()));
+        // The user's wallet is not touched
         User updatedUser = userRepository.findById(user.getId()).orElseThrow();
-        assertEquals(0, new BigDecimal("10000").compareTo(updatedUser.getCashBalance())); // Cash balance unchanged
-        assertEquals(0, new BigDecimal("900").compareTo(updatedUser.getLockedBalance())); // Locked increased by 900
+        assertEquals(0, new BigDecimal("10000").compareTo(updatedUser.getCashBalance()));
     }
 
     @Test
@@ -233,10 +241,10 @@ class LimitOrderIntegrationTest {
         // When - Cancel the order
         portfolioService.cancelOrder(order.getId(), user.getId());
 
-        // Then - Cash should be released
-        User updatedUser = userRepository.findById(user.getId()).orElseThrow();
-        assertEquals(0, BigDecimal.ZERO.compareTo(updatedUser.getLockedBalance())); // All released
-        assertEquals(0, new BigDecimal("10000").compareTo(updatedUser.getCashBalance())); // Full balance restored
+        // Then - Locked cash goes back to the portfolio's allocated cash
+        Portfolio updated = portfolioRepository.findById(portfolio.getId()).orElseThrow();
+        assertEquals(0, BigDecimal.ZERO.compareTo(updated.getLockedCash()));
+        assertEquals(0, PORTFOLIO_CASH.compareTo(updated.getAllocatedCash()));
 
         // Order should be CANCELLED in DB
         Order cancelledOrder = orderRepository.findById(order.getId()).orElseThrow();
@@ -290,10 +298,9 @@ class LimitOrderIntegrationTest {
             .anyMatch(p -> p.getSymbol().equals("AAPL"));
         assertEquals(false, hasAAPL);
 
-        // Cash balance unchanged, locked balance should be 900
-        User updatedUser = userRepository.findById(user.getId()).orElseThrow();
-        assertEquals(0, new BigDecimal("10000").compareTo(updatedUser.getCashBalance()));
-        assertEquals(0, new BigDecimal("900").compareTo(updatedUser.getLockedBalance()));
+        // $900 stays reserved in the portfolio until the order fills
+        assertEquals(0, new BigDecimal("900").compareTo(updatedPortfolio.getLockedCash()));
+        assertEquals(0, new BigDecimal("9100").compareTo(updatedPortfolio.getAllocatedCash()));
     }
 
     // SELL_LIMIT orders lock positions in OrderService (via PriceMonitorService), not in PortfolioService

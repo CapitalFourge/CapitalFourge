@@ -52,7 +52,7 @@ function hasIdField(selectionSet: { selections?: ReadonlyArray<{ kind: string; n
   if (!selectionSet || !selectionSet.selections) return false;
   
   for (const selection of selectionSet.selections) {
-    if (selection.kind === Kind.FIELD && selection.name.value === 'id') {
+    if (selection.kind === Kind.FIELD && selection.name?.value === 'id') {
       return true;
     }
     if (selection.kind === Kind.FIELD && selection.selectionSet) {

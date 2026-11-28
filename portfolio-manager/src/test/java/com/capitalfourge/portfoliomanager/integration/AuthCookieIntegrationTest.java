@@ -66,6 +66,8 @@ class AuthCookieIntegrationTest {
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.redis.host", redis::getHost);
         registry.add("spring.redis.port", redis::getFirstMappedPort);
+        // RedisConfig lee spring.redis.url: sin ella cae a localhost:6379 y falla al guardar tokens
+        registry.add("spring.redis.url", () -> "redis://" + redis.getHost() + ":" + redis.getFirstMappedPort());
         registry.add("spring.redis.ssl.enabled", () -> "false");
     }
 

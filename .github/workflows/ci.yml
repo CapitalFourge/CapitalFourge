@@ -717,43 +717,52 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      security-events: write   # needed to upload SARIF to the Security tab
+    env:
+      # Trivy resolves pom.xml parents against Maven Central, which rate-limits (429) shared CI IPs.
+      # Offline mode scans the declared dependencies without those remote lookups.
+      TRIVY_OFFLINE_SCAN: "true"
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Prepare results folder
+        run: mkdir -p trivy-results
+
       - name: Run Trivy vulnerability scanner (Java)
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
         with:
           scan-type: 'fs'
           scan-ref: './portfolio-manager'
           format: 'sarif'
-          output: 'trivy-java.sarif'
+          output: 'trivy-results/java.sarif'
 
       - name: Run Trivy vulnerability scanner (Python)
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
         with:
           scan-type: 'fs'
           scan-ref: './data-collector'
           format: 'sarif'
-          output: 'trivy-python.sarif'
+          output: 'trivy-results/python.sarif'
 
       - name: Run Trivy vulnerability scanner (Docker)
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
         if: github.event_name != 'pull_request'
+        continue-on-error: true   # the image may not be published yet for this commit
         with:
           scan-type: 'image'
           scan-ref: 'ghcr.io/${{ github.repository }}/portfolio-manager:latest'
           format: 'sarif'
-          output: 'trivy-docker.sarif'
+          output: 'trivy-results/docker.sarif'
 
       - name: Upload Trivy results to GitHub Security
-        uses: github/codeql-action/upload-sarif@v3
-        if: always()
+        uses: github/codeql-action/upload-sarif@v4
+        if: always() && hashFiles('trivy-results/*.sarif') != ''
         with:
-          sarif_file: |
-            trivy-java.sarif
-            trivy-python.sarif
-            trivy-docker.sarif
+          # A folder uploads every .sarif inside it (a multi-line list is read as one path)
+          sarif_file: trivy-results
 
   # ──────────────────────────────────────────────────────────────────
   # SUMMARY / GATE

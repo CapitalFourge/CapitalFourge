@@ -6,6 +6,8 @@
 export type Locale = "es" | "en";
 export const LOCALES: Locale[] = ["es", "en"];
 export const LOCALE_COOKIE = "cf_lang";
+/** Cabecera interna con la que proxy.ts le pasa al layout el idioma ya decidido. */
+export const LOCALE_HEADER = "x-cf-locale";
 
 /** Zonas horarias IANA de países hispanohablantes (aproximación de ubicación sin pedir permisos). */
 const SPANISH_TIMEZONES = [
@@ -38,6 +40,26 @@ export function localeFromAcceptLanguage(header: string | null | undefined): Loc
     .map((p) => p.split(";")[0].trim().toLowerCase())
     .filter(Boolean);
   return langs.some((l) => l.startsWith("es")) ? "es" : "en";
+}
+
+/** Países hispanohablantes (ISO 3166-1 alfa-2). Vercel envía el país del visitante en x-vercel-ip-country. */
+const SPANISH_COUNTRIES = new Set([
+  "AR", "BO", "CL", "CO", "CR", "CU", "DO", "EC", "ES", "GQ", "GT", "HN", "MX", "NI", "PA", "PE", "PR", "PY", "SV", "UY", "VE",
+]);
+
+export function isSpanishCountry(country: string | null | undefined) {
+  return !!country && SPANISH_COUNTRIES.has(country.toUpperCase());
+}
+
+/**
+ * Servidor, primera visita (sin cookie ni ?lang): español si el navegador lo pide o si el visitante
+ * está en un país hispanohablante; inglés si el navegador pide otro idioma desde otro país.
+ * Sin Accept-Language (rastreadores como Googlebot) → español, el idioma principal del sitio.
+ */
+export function detectServerLocale(acceptLanguage: string | null | undefined, country: string | null | undefined): Locale {
+  if (!acceptLanguage) return "es";
+  if (localeFromAcceptLanguage(acceptLanguage) === "es") return "es";
+  return isSpanishCountry(country) ? "es" : "en";
 }
 
 /** Cliente: idiomas del navegador + zona horaria. */

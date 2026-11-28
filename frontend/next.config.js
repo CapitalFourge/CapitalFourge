@@ -15,6 +15,15 @@ const nextConfig = {
   images: {
     remotePatterns: [],
   },
+  // Área privada (requiere cuenta): no debe aparecer en buscadores. Se usa la cabecera y no
+  // robots.txt para que Google pueda leer el noindex.
+  async headers() {
+    const privatePaths = ['/dashboard', '/portfolio', '/explorer', '/transactions', '/leaderboard', '/settings', '/admin'];
+    return privatePaths.flatMap((path) => [path, `${path}/:rest*`]).map((source) => ({
+      source,
+      headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+    }));
+  },
 };
 
 module.exports = nextConfig;

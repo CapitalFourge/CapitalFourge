@@ -1,0 +1,158 @@
+// SEO de Capital Fourge: títulos, descripciones, canónicas y alternativas de idioma por página.
+//
+// Idiomas: el español vive en la URL limpia (/about) y el inglés en la misma URL con ?lang=en.
+// Cada página declara ambas versiones con hreflang, y x-default apunta al español (mercado principal).
+
+import type { Metadata } from "next";
+
+import type { Locale } from "@/lib/i18n/locale";
+import { resolveLocale } from "@/lib/i18n/server";
+
+export const SITE_URL = "https://www.capitalfourge.com";
+export const SITE_NAME = "Capital Fourge";
+
+type Copy = { title: string; description: string };
+
+interface PageSeo {
+  path: string;
+  /** false = noindex (sigue enlazando, pero no aparece en Google) */
+  index: boolean;
+  /** título completo, sin la plantilla "| Capital Fourge" */
+  absolute?: boolean;
+  es: Copy;
+  en: Copy;
+}
+
+export const PAGES = {
+  home: {
+    path: "/",
+    index: true,
+    absolute: true,
+    es: {
+      title: "Capital Fourge · Simulador de inversión con dinero ficticio",
+      description:
+        "Aprende a invertir sin arriesgar tu dinero: arma portafolios y opera acciones, ETF, cripto, divisas y materias primas con precios reales y dinero ficticio.",
+    },
+    en: {
+      title: "Capital Fourge · Investment simulator with play money",
+      description:
+        "Learn to invest without risking your money: build portfolios and trade stocks, ETFs, crypto, forex and commodities with real prices and play money.",
+    },
+  },
+  about: {
+    path: "/about",
+    index: true,
+    es: {
+      title: "Nosotros",
+      description:
+        "Quiénes somos y por qué creamos Capital Fourge: una plataforma de Barranquilla, Colombia, para aprender a invertir y probar tus estrategias sin riesgo.",
+    },
+    en: {
+      title: "About us",
+      description:
+        "Who we are and why we built Capital Fourge: a platform from Barranquilla, Colombia, to learn investing and test your strategies risk-free.",
+    },
+  },
+  publicPortfolios: {
+    path: "/public-portfolios",
+    index: true,
+    es: {
+      title: "Ranking de portafolios",
+      description:
+        "Los portafolios públicos con mejor rendimiento en Capital Fourge. Mira qué activos usan otros inversores y compárate con ellos.",
+    },
+    en: {
+      title: "Portfolio leaderboard",
+      description:
+        "The best-performing public portfolios on Capital Fourge. See which assets other investors use and compare your results.",
+    },
+  },
+  register: {
+    path: "/register",
+    index: true,
+    es: {
+      title: "Crea tu cuenta gratis",
+      description:
+        "Regístrate gratis en Capital Fourge y empieza con dinero ficticio a practicar inversión con precios reales de mercado.",
+    },
+    en: {
+      title: "Create your free account",
+      description: "Sign up free for Capital Fourge and start practicing investing with play money and real market prices.",
+    },
+  },
+  login: {
+    path: "/login",
+    index: true,
+    es: { title: "Iniciar sesión", description: "Entra a tu cuenta de Capital Fourge para seguir con tus portafolios." },
+    en: { title: "Log in", description: "Log in to your Capital Fourge account to keep working on your portfolios." },
+  },
+  terms: {
+    path: "/terms",
+    index: true,
+    es: { title: "Términos y condiciones", description: "Términos y condiciones de uso de Capital Fourge." },
+    en: { title: "Terms and conditions", description: "Terms and conditions of use for Capital Fourge." },
+  },
+  privacy: {
+    path: "/privacy",
+    index: true,
+    es: {
+      title: "Política de privacidad",
+      description: "Cómo trata Capital Fourge tus datos personales, conforme a la Ley 1581 de 2012 de Colombia.",
+    },
+    en: {
+      title: "Privacy policy",
+      description: "How Capital Fourge handles your personal data, under Colombia's Law 1581 of 2012.",
+    },
+  },
+} satisfies Record<string, PageSeo>;
+
+export type PageKey = keyof typeof PAGES;
+
+/** URL de una página en un idioma: español limpio, inglés con ?lang=en. */
+/** Imagen de app/opengraph-image.tsx. Se declara explícita: un openGraph propio de página reemplaza al heredado. */
+export const OG_IMAGE = {
+  url: "/opengraph-image",
+  width: 1200,
+  height: 630,
+  alt: "Capital Fourge · Simulador de inversión con dinero ficticio y precios reales",
+};
+
+export function localizedPath(path: string, locale: Locale) {
+  return locale === "en" ? `${path}?lang=en` : path;
+}
+
+export function languageAlternates(path: string) {
+  return {
+    "es": localizedPath(path, "es"),
+    "en": localizedPath(path, "en"),
+    "x-default": localizedPath(path, "es"),
+  };
+}
+
+export function buildPageMetadata(page: PageSeo, locale: Locale): Metadata {
+  const copy = page[locale];
+  const url = localizedPath(page.path, locale);
+  const fullTitle = page.absolute ? copy.title : `${copy.title} | ${SITE_NAME}`;
+  return {
+    title: page.absolute ? { absolute: copy.title } : copy.title,
+    description: copy.description,
+    alternates: { canonical: url, languages: languageAlternates(page.path) },
+    openGraph: {
+      type: "website",
+      siteName: SITE_NAME,
+      url,
+      title: fullTitle,
+      description: copy.description,
+      locale: locale === "es" ? "es_CO" : "en_US",
+      alternateLocale: locale === "es" ? ["en_US"] : ["es_CO"],
+      images: [OG_IMAGE],
+    },
+    twitter: { card: "summary_large_image", title: fullTitle, description: copy.description, images: [OG_IMAGE.url] },
+    robots: page.index ? { index: true, follow: true } : { index: false, follow: true },
+  };
+}
+
+/** Para los layout.tsx de cada ruta: `export const generateMetadata = () => pageMetadata("about")`. */
+export async function pageMetadata(key: PageKey): Promise<Metadata> {
+  return buildPageMetadata(PAGES[key], await resolveLocale());
+}

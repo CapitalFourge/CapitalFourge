@@ -8,6 +8,7 @@ import { gql, useQuery } from "@apollo/client";
 
 import { formatPct, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/provider";
 
 const TICKER_QUERY = gql`
   query GetTickerTape($sort: String!, $limit: Int!) {
@@ -34,6 +35,7 @@ const TICKER_QUERY = gql`
 type Quote = { symbol: string; price: number; changePercent: number };
 
 export function TickerTape() {
+  const t = useT();
   const { data } = useQuery(TICKER_QUERY, {
     variables: { sort: "volatile", limit: 12 },
     pollInterval: 30_000,
@@ -56,7 +58,7 @@ export function TickerTape() {
   const loop = [...quotes, ...quotes];
 
   return (
-    <div className="ticker-wrap relative h-9 overflow-hidden border-b border-white/[0.06]" aria-label="Cotizaciones del mercado">
+    <div className="ticker-wrap relative h-9 overflow-hidden border-b border-white/[0.06]" aria-label={t.shell.tickerLabel}>
       <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-[var(--ink-0)] to-transparent" />
       <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-[var(--ink-0)] to-transparent" />
       <div className="ticker-track flex h-full w-max items-center">

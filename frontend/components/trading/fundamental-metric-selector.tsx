@@ -5,6 +5,8 @@ import { Check } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/lib/i18n/provider";
+import { localizeFundamental, localizeSection } from "@/lib/i18n/catalogs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
@@ -18,11 +20,14 @@ interface FundamentalMetricSelectorProps {
 }
 
 export function FundamentalMetricSelector({ selectedMetrics, onChange, assetCategory, onMetricSelect }: FundamentalMetricSelectorProps) {
+  const { t, locale } = useI18n();
+  const PK = t.pickers;
+  const CATALOG = FUNDAMENTAL_METRIC_CATALOG.map((d) => localizeFundamental(d, locale));
   const [showExamplesFor, setShowExamplesFor] = useState<string | null>(null);
 
   const filteredMetrics = !assetCategory
-    ? FUNDAMENTAL_METRIC_CATALOG
-    : FUNDAMENTAL_METRIC_CATALOG.filter(metric =>
+    ? CATALOG
+    : CATALOG.filter(metric =>
         metric.categories.includes(assetCategory as FundamentalCategory)
       );
 
@@ -35,13 +40,13 @@ export function FundamentalMetricSelector({ selectedMetrics, onChange, assetCate
     onMetricSelect?.(metricId);
   };
 
-  const metric = showExamplesFor ? FUNDAMENTAL_METRIC_CATALOG.find(m => m.id === showExamplesFor) : null;
+  const metric = showExamplesFor ? CATALOG.find((m) => m.id === showExamplesFor) : null;
 
   return (
     <div className="rounded-xl border border-white/10 bg-slate-950/45 p-4">
       <div className="mb-4">
         <p className="text-sm text-slate-400">
-          Selecciona las métricas fundamentales que deseas ver. Incluyen valor actual y contexto.
+          {PK.fundamentalsIntro}
         </p>
       </div>
 
@@ -56,7 +61,7 @@ export function FundamentalMetricSelector({ selectedMetrics, onChange, assetCate
         ).map(([section, metrics]) => (
           <section key={section}>
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-semibold uppercase tracking-[0.1em] text-slate-400">{section}</h3>
+              <h3 className="text-sm font-semibold uppercase tracking-[0.1em] text-slate-400">{localizeSection(section, locale)}</h3>
               <span className="text-xs text-slate-500">{metrics.length} disponibles</span>
             </div>
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -71,7 +76,7 @@ export function FundamentalMetricSelector({ selectedMetrics, onChange, assetCate
                         {active && (
                           <Badge className="bg-emerald-300 text-slate-950">
                             <Check className="h-3 w-3" />
-                            Activo
+                            {PK.active}
                           </Badge>
                         )}
                       </CardTitle>
@@ -84,7 +89,7 @@ export function FundamentalMetricSelector({ selectedMetrics, onChange, assetCate
                           onClick={() => toggleMetric(metric.id)}
                           className="text-xs"
                         >
-                          {active ? "Quitar" : "Seleccionar"}
+                          {active ? PK.remove : PK.select}
                         </Button>
                         <Button
                           variant="ghost"
@@ -92,7 +97,7 @@ export function FundamentalMetricSelector({ selectedMetrics, onChange, assetCate
                           onClick={() => setShowExamplesFor(metric.id)}
                           className="text-xs text-slate-400 hover:text-white"
                         >
-                          Ejemplos
+                          {PK.examples}
                         </Button>
                       </div>
                     </CardContent>
@@ -108,7 +113,7 @@ export function FundamentalMetricSelector({ selectedMetrics, onChange, assetCate
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {metric?.label} - Ejemplos
+              {metric?.label} · {PK.examples}
             </DialogTitle>
             <DialogDescription className="whitespace-pre-line">
               {metric?.examples}

@@ -13,6 +13,7 @@ import { getDailyHistory } from "@/lib/mocks/market";
 import { formatPct, formatUSD } from "@/lib/format";
 import { useIsClient } from "@/lib/use-client";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/provider";
 
 const ASSETS = [
   { symbol: "NVDA", label: "NVIDIA" },
@@ -50,6 +51,8 @@ function Choice<T extends string | number>({ group, value, current, onPick, chil
 }
 
 export function WhatIf() {
+  const t = useT();
+  const WI = t.whatIf;
   const ready = useIsClient();
   const reduce = useReducedMotion();
   const [symbol, setSymbol] = useState("NVDA");
@@ -73,14 +76,14 @@ export function WhatIf() {
   const fmt = useCallback((n: number) => formatUSD(n), []);
   const up = (data?.pct ?? 0) >= 0;
   const color = up ? "#4fd18b" : "#f2607a";
-  const asset = ASSETS.find((a) => a.symbol === symbol)!;
-  const period = PERIODS.find((p) => p.id === days)!;
+  const asset = { ...ASSETS.find((a) => a.symbol === symbol)!, label: WI.assets[symbol] ?? symbol };
+  const period = { id: days, label: WI.periods[days] };
 
   return (
     <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
       <div className="space-y-7">
         <div>
-          <p className="mb-2.5 text-xs font-medium uppercase tracking-[0.12em] text-slate-500">Si hubieras invertido</p>
+          <p className="mb-2.5 text-xs font-medium uppercase tracking-[0.12em] text-slate-500">{WI.ifInvested}</p>
           <div className="flex flex-wrap gap-2">
             {AMOUNTS.map((a) => (
               <Choice key={a} group="amount" value={a} current={amount} onPick={setAmount}>
@@ -90,21 +93,21 @@ export function WhatIf() {
           </div>
         </div>
         <div>
-          <p className="mb-2.5 text-xs font-medium uppercase tracking-[0.12em] text-slate-500">En</p>
+          <p className="mb-2.5 text-xs font-medium uppercase tracking-[0.12em] text-slate-500">{WI.in}</p>
           <div className="flex flex-wrap gap-2">
             {ASSETS.map((a) => (
               <Choice key={a.symbol} group="asset" value={a.symbol} current={symbol} onPick={setSymbol}>
-                {a.label}
+                {WI.assets[a.symbol] ?? a.label}
               </Choice>
             ))}
           </div>
         </div>
         <div>
-          <p className="mb-2.5 text-xs font-medium uppercase tracking-[0.12em] text-slate-500">Hace</p>
+          <p className="mb-2.5 text-xs font-medium uppercase tracking-[0.12em] text-slate-500">{WI.ago}</p>
           <div className="flex flex-wrap gap-2">
             {PERIODS.map((p) => (
               <Choice key={p.id} group="period" value={p.id} current={days} onPick={setDays}>
-                {p.label}
+                {WI.periods[p.id]}
               </Choice>
             ))}
           </div>
@@ -115,7 +118,7 @@ export function WhatIf() {
         <div className="flex flex-wrap items-end justify-between gap-3 px-6 pt-6">
           <div>
             <p className="text-sm text-slate-400">
-              {formatUSD(amount, { decimals: 0 })} en {asset.label} hace {period.label} valdrían hoy
+              {WI.worthToday(formatUSD(amount, { decimals: 0 }), asset.label, period.label)}
             </p>
             <p className="mt-1 text-[40px] font-semibold leading-none tracking-tight text-white">
               {data ? <AnimatedNumber value={data.final} format={fmt} className="num" /> : <span className="num">US$ —</span>}
@@ -134,7 +137,7 @@ export function WhatIf() {
         </div>
         <div className="relative mt-4 h-[220px]">
           {data && (
-            <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-label={`Evolución de ${asset.label}`}>
+            <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-label={WI.chartAria(asset.label)}>
               <defs>
                 <linearGradient id="whatif-area" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor={color} stopOpacity="0.24" />
@@ -157,13 +160,13 @@ export function WhatIf() {
             </svg>
           )}
           <span className="absolute left-6 text-[10px] text-slate-500" style={{ top: data ? `calc(${(data.baseY / H) * 100}% - 16px)` : "50%" }}>
-            Lo que invertiste
+            {WI.invested}
           </span>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] px-6 py-4">
-          <p className="text-[11px] text-slate-500">Ejemplo con el histórico simulado de la demo. En tu cuenta operas con precios reales.</p>
+          <p className="text-[11px] text-slate-500">{WI.note}</p>
           <Link href="/register" className="group inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--brand)]">
-            Pruébalo con dinero ficticio
+            {WI.cta}
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </Link>
         </div>

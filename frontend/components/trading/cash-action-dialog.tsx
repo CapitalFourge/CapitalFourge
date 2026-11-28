@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { useMutation, gql, useQuery } from "@apollo/client";
 import { Banknote, AlertCircle, Info } from "lucide-react";
 import { toast } from "sonner";
+import { formatUSD } from "@/lib/format";
+import { useT } from "@/lib/i18n/provider";
 
 const ASSIGN_CASH_MUTATION = gql`
   mutation AssignCash($portfolioId: ID!, $amount: Float!) {
@@ -131,6 +133,8 @@ export function CashActionDialog({
     portfolioId: string;
 }) {
     const [open, setOpen] = useState(false);
+    const t = useT();
+    const C = t.cash;
     const [type, setType] = useState<"deposit" | "withdraw">(initialType);
     const [amount, setAmount] = useState("");
 
@@ -143,7 +147,8 @@ export function CashActionDialog({
     const portfolio = portfoliosData?.portfolios?.find((p: { id: string }) => p.id === portfolioId);
     const allocatedCash = portfolio?.allocatedCash ?? 0;
     const lockedCash = portfolio?.lockedCash ?? 0;
-    const availableToWithdraw = allocatedCash - lockedCash; // Available = allocated - locked in pending orders
+    // allocatedCash ya excluye lo reservado por órdenes límite (el backend lo mueve a lockedCash).
+    const availableToWithdraw = allocatedCash;
     const availableToAssign = globalCashBalance;
 
     const [assignCash, { loading: assignLoading }] = useMutation(ASSIGN_CASH_MUTATION, {
@@ -156,11 +161,11 @@ export function CashActionDialog({
         ],
         awaitRefetchQueries: true,
         onCompleted: () => {
-            toast.success("¡Fondos asignados al portafolio con éxito!");
+            toast.success(C.assigned);
             setOpen(false);
             setAmount("");
         },
-        onError: (err) => toast.error(`Error al asignar fondos: ${err.message}`)
+        onError: (err) => toast.error(C.assignError(err.message))
     });
 
     const [withdrawAssignedCash, { loading: withdrawLoading }] = useMutation(WITHDRAW_ASSIGNED_CASH_MUTATION, {
@@ -173,24 +178,24 @@ export function CashActionDialog({
         ],
         awaitRefetchQueries: true,
         onCompleted: () => {
-            toast.success("¡Fondos retirados del portafolio con éxito!");
+            toast.success(C.withdrawn);
             setOpen(false);
             setAmount("");
         },
-        onError: (err) => toast.error(`Error al retirar fondos: ${err.message}`)
+        onError: (err) => toast.error(C.withdrawError(err.message))
     });
 
     const loading = assignLoading || withdrawLoading;
 
     const handleAction = async () => {
         if (!amount || Number(amount) <= 0) {
-            toast.error("Por favor, ingresa un monto válido.");
+            toast.error(C.invalidAmount);
             return;
         }
 
         const maxAllowed = type === "deposit" ? availableToAssign : availableToWithdraw;
         if (Number(amount) > maxAllowed) {
-            toast.error(`${type === "deposit" ? "Saldo global insuficiente" : "Fondos disponibles insuficientes en portafolio"}. Máx: $${maxAllowed.toFixed(2)}`);
+            toast.error(type === "deposit" ? C.insufficientGlobal(formatUSD(maxAllowed)) : C.insufficientPortfolio(formatUSD(maxAllowed)));
             return;
         }
 
@@ -213,14 +218,14 @@ export function CashActionDialog({
                     children
                 ) : (
                     <Button variant="outline" className="h-16 rounded-xl border-white/10 text-white hover:bg-white/5 gap-2 uppercase font-bold">
-                        <Banknote className="w-4 h-4" /> {initialType === "deposit" ? "ASIGNAR" : "RETIRAR"}
+                        <Banknote className="w-4 h-4" /> {initialType === "deposit" ? C.assign : C.withdraw}
                     </Button>
                 )}
                 </DialogTrigger>
             <DialogContent className="glass border-none text-white sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle className="text-lg font-semibold tracking-tight">
-                        Gestionar Fondos del Portafolio
+                        {C.title}
                     </DialogTitle>
                 </DialogHeader>
 
@@ -229,39 +234,39 @@ export function CashActionDialog({
                         onClick={() => setType("deposit")}
                         className={`flex-1 py-2 rounded-md transition-all text-sm font-bold ${type === "deposit" ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "text-slate-400 hover:text-white"}`}
                     >
-                        ASIGNAR
+                        {C.tabAssign}
                     </button>
                     <button
                         onClick={() => setType("withdraw")}
                         className={`flex-1 py-1 rounded-md transition-all text-sm font-bold ${type === "withdraw" ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "text-slate-400 hover:text-white"}`}
                     >
-                        RETIRAR
+                        {C.tabWithdraw}
                     </button>
                 </div>
 
                 <div className="space-y-4 py-4">
                     <p className="text-[10px] text-slate-500 uppercase tracking-widest text-center mb-2">
-                        Asigna o retira fondos de este portafolio desde tu saldo global
+                        {C.subtitle}
                     </p>
                     
                     {/* Available balance info - single card */}
                     <div className="bg-white/5 p-4 rounded-lg border border-white/10 mb-2">
                         <div className="flex items-center gap-1 text-xs text-slate-400 mb-1">
                             <Info className="w-3 h-3" />
-                            <span>Disponible para {type === "deposit" ? "asignar" : "retirar"}</span>
+                            <span>{C.availableFor(type === "deposit")}</span>
                         </div>
                         <div className="text-2xl font-bold text-white">
-                            ${(type === "deposit" ? availableToAssign : availableToWithdraw).toFixed(2)}
+                            {formatUSD(type === "deposit" ? availableToAssign : availableToWithdraw)}
                         </div>
                         <p className="mt-1 text-xs text-slate-500">
                             {type === "deposit" 
-                                ? `Saldo global: $${globalCashBalance.toFixed(2)}`
-                                : `Caja en portafolio: $${allocatedCash.toFixed(2)} (bloqueado en órdenes: $${lockedCash.toFixed(2)})`}
+                                ? C.globalBalance(formatUSD(globalCashBalance))
+                                : C.portfolioBalance(formatUSD(allocatedCash), formatUSD(lockedCash))}
                         </p>
                     </div>
 
                     <div className="space-y-2">
-                        <label className="text-xs uppercase tracking-[0.1em] text-slate-500">Monto (USD)</label>
+                        <label className="text-xs uppercase tracking-[0.1em] text-slate-500">{C.amount}</label>
                         <Input
                             type="number"
                             placeholder="0.00"
@@ -274,7 +279,7 @@ export function CashActionDialog({
                         {Number(amount) > (type === "deposit" ? availableToAssign : availableToWithdraw) && (
                             <p className="text-xs text-red-400 flex items-center gap-1">
                                 <AlertCircle className="w-3 h-3" />
-                                Excede el máximo disponible (${(type === "deposit" ? availableToAssign : availableToWithdraw).toFixed(2)})
+                                {C.exceeds(formatUSD(type === "deposit" ? availableToAssign : availableToWithdraw))}
                             </p>
                         )}
                     </div>
@@ -286,7 +291,7 @@ export function CashActionDialog({
                         disabled={loading}
                         className="w-full bg-[var(--brand)] text-[var(--brand-ink)] hover:brightness-110 font-semibold"
                     >
-                        {loading ? "PROCESANDO..." : `CONFIRMAR ${type === "deposit" ? "ASIGNACIÓN" : "RETIRO"}`}
+                        {loading ? C.processing : type === "deposit" ? C.confirmAssign : C.confirmWithdraw}
                     </Button>
                 </DialogFooter>
             </DialogContent>

@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback, useRef, ReactNode } from "react";
 import { motion } from "framer-motion";
 import { useIsClient } from "@/lib/use-client";
+import { useT } from "@/lib/i18n/provider";
 import { Loader2, CheckCircle, AlertCircle, Clock, ChevronDown, ChevronUp } from "lucide-react";
 
 interface HealthCheck {
@@ -24,6 +25,7 @@ async function doHealthCheck(): Promise<HealthCheck> {
 }
 
 export function HealthGate({ children }: { children: ReactNode }) {
+  const t = useT();
   const [health, setHealth] = useState<HealthCheck | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showDetails, setShowDetails] = useState(false);
@@ -54,14 +56,14 @@ export function HealthGate({ children }: { children: ReactNode }) {
         if (!cancelledRef.current) {
           setHealth(data);
           if (data.status !== "UP") {
-            setError("Algunos servicios no están listos");
+            setError("not-ready");
           } else {
             setError(null);
           }
         }
       } catch (err) {
         if (!cancelledRef.current) {
-          setError(err instanceof Error ? err.message : "Error de conexión");
+          setError(err instanceof Error ? err.message : "connection");
         }
       }
     };
@@ -97,9 +99,9 @@ export function HealthGate({ children }: { children: ReactNode }) {
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-emerald-300/10 mb-4">
               <Loader2 className="h-8 w-8 text-emerald-300 animate-spin" />
             </div>
-            <h1 className="text-2xl font-semibold text-white">Preparando el entorno</h1>
+            <h1 className="text-2xl font-semibold text-white">{t.health.title}</h1>
             <p className="mt-2 text-slate-400 text-sm">
-              Verificando que todos los servicios estén listos antes de permitir el acceso
+              {t.health.subtitle}
             </p>
           </div>
 
@@ -107,7 +109,7 @@ export function HealthGate({ children }: { children: ReactNode }) {
             {health?.checks && Object.entries(health.checks).map(([key, check]) => (
               <ServiceCheck
                 key={key}
-                name={getServiceName(key)}
+                name={t.health.services[key] ?? key}
                 status={check.status === "UP" ? "up" : "down"}
                 details={check.details}
               />
@@ -116,7 +118,7 @@ export function HealthGate({ children }: { children: ReactNode }) {
 
           {error && (
             <div className="mt-4 panel-muted rounded-xl p-4 border border-red-400/20">
-              <p className="text-sm text-red-200">Error: {error}</p>
+              <p className="text-sm text-red-200">{t.health.error}: {error === "not-ready" ? t.health.notReady : error === "connection" ? t.health.connectionError : error}</p>
             </div>
           )}
 
@@ -129,10 +131,10 @@ export function HealthGate({ children }: { children: ReactNode }) {
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  Reintentando...
+                  {t.health.retrying}
                 </>
               ) : (
-                "Reintentar ahora"
+                t.health.retryNow
               )}
             </button>
             <button
@@ -142,12 +144,12 @@ export function HealthGate({ children }: { children: ReactNode }) {
               {showDetails ? (
                 <>
                   <ChevronUp className="h-4 w-4 mr-2" />
-                  Ocultar detalles
+                  {t.health.hideDetails}
                 </>
               ) : (
                 <>
                   <ChevronDown className="h-4 w-4 mr-2" />
-                  Ver detalles
+                  {t.health.showDetails}
                 </>
               )}
             </button>
@@ -164,8 +166,7 @@ export function HealthGate({ children }: { children: ReactNode }) {
           )}
 
           <p className="mt-6 text-center text-xs text-slate-500">
-            La aplicación bloquea el acceso hasta que todos los servicios estén saludables.
-            Esto evita errores al operar con datos incompletos.
+            {t.health.footnote}
           </p>
         </div>
       </motion.div>
@@ -176,6 +177,7 @@ export function HealthGate({ children }: { children: ReactNode }) {
 }
 
 function ServiceCheck({ name, status, details }: { name: string; status: "up" | "down" | "checking"; details?: string }) {
+  const t = useT();
   const icons = {
     up: <CheckCircle className="h-5 w-5 text-green-300" />,
     down: <AlertCircle className="h-5 w-5 text-rose-300" />,
@@ -196,17 +198,8 @@ function ServiceCheck({ name, status, details }: { name: string; status: "up" | 
         {details && <p className="text-xs text-slate-400 truncate">{details}</p>}
       </div>
       <span className={`text-xs font-medium ${colors[status]}`}>
-        {status === "up" ? "OK" : status === "down" ? "FALLA" : "Comprobando..."}
+        {status === "up" ? t.health.ok : status === "down" ? t.health.fail : t.health.checking}
       </span>
     </div>
   );
-}
-
-function getServiceName(key: string): string {
-  const names: Record<string, string> = {
-    database: "Base de datos (PostgreSQL)",
-    redis: "Redis (Upstash)",
-    "data-collector": "Data Collector (FastAPI)",
-  };
-  return names[key] || key;
 }

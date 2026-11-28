@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { ASSET_CLASS_COLORS, assetClassOf, formatCompact, formatPct, formatPrice, trendClass } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/provider";
 
 const EXPLORER_QUERY = gql`
   query GetExplorerData($category: String) {
@@ -83,6 +84,8 @@ function SortHeader({ k, label, align = "right", sort, onSort }: { k: SortKey; l
 }
 
 export default function ExplorerPage() {
+  const t = useT();
+  const M = t.markets;
   const router = useRouter();
   const [selectedCategory, setSelectedCategory] = useState("ALL");
   const [searchTerm, setSearchTerm] = useState("");
@@ -143,7 +146,7 @@ export default function ExplorerPage() {
   if (error) {
     return (
       <div className="panel border-rose-400/20 p-8">
-        <h2 className="text-lg font-semibold text-rose-200">No fue posible cargar los mercados</h2>
+        <h2 className="text-lg font-semibold text-rose-200">{M.loadError}</h2>
         <p className="mt-2 text-sm text-rose-100/70">{error.message}</p>
       </div>
     );
@@ -154,37 +157,37 @@ export default function ExplorerPage() {
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-[28px]">Mercados</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-[28px]">{M.title}</h1>
             <InfoTooltip
-              title="Mercados"
-              description="Acciones, criptomonedas, materias primas y divisas. Ordena por columna, busca por símbolo y abre el gráfico de cada activo para analizarlo y operar."
+              title={M.title}
+              description={M.help}
             />
           </div>
-          <p className="mt-1 text-sm text-slate-400">Cotizaciones con variación de 24 horas. Haz clic en una fila para ver el gráfico y operar.</p>
+          <p className="mt-1 text-sm text-slate-400">{M.subtitle}</p>
         </div>
         <label className="flex h-10 w-full max-w-md items-center gap-2 rounded-lg border border-white/10 bg-[var(--ink-1)] px-3 focus-within:border-white/25">
           <Search className="h-4 w-4 text-slate-500" />
           <input
             type="text"
-            placeholder="Buscar símbolo o nombre (AAPL, BTC-USD, EURUSD=X)"
+            placeholder={M.searchPlaceholder}
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value.toUpperCase())}
             className="w-full bg-transparent text-sm text-white outline-none placeholder:text-slate-500"
-            aria-label="Buscar activo"
+            aria-label={M.searchAria}
           />
         </label>
       </header>
 
       <section className="panel overflow-hidden">
         <div className="panel-header">
-          <div className="segmented" role="tablist" aria-label="Categoría">
+          <div className="segmented" role="tablist" aria-label={M.categoryAria}>
             {CATEGORIES.map((c) => (
               <button key={c.id} type="button" role="tab" aria-selected={selectedCategory === c.id} data-active={selectedCategory === c.id} onClick={() => setSelectedCategory(c.id)}>
-                {c.name}
+                {M.categories[c.id] ?? c.name}
               </button>
             ))}
           </div>
-          <span className="num text-xs text-slate-500">{rows.length} activos</span>
+          <span className="num text-xs text-slate-500">{M.count(rows.length)}</span>
         </div>
 
         {isLoading ? (
@@ -195,16 +198,16 @@ export default function ExplorerPage() {
           </div>
         ) : showSearchNavigation ? (
           <div className="flex min-h-[260px] flex-col items-center justify-center p-10 text-center">
-            <h2 className="text-lg font-semibold text-white">Sin resultados para “{trimmed}”</h2>
+            <h2 className="text-lg font-semibold text-white">{M.noResults(trimmed)}</h2>
             {isValidSymbolFormat ? (
               <>
-                <p className="mt-2 text-sm text-slate-400">Puede que el símbolo exista aunque no esté en el catálogo. ¿Quieres abrir su gráfico?</p>
+                <p className="mt-2 text-sm text-slate-400">{M.maybeExists}</p>
                 <Button asChild className="mt-4 h-9 rounded-lg">
-                  <Link href={`/explorer/${encodeURIComponent(trimmed)}`}>Ver gráfico de {trimmed}</Link>
+                  <Link href={`/explorer/${encodeURIComponent(trimmed)}`}>{M.openChart(trimmed)}</Link>
                 </Button>
               </>
             ) : (
-              <p className="mt-2 max-w-md text-sm text-slate-400">Escribe un símbolo válido (ej: AAPL, ADBE, TSLA, BTC-USD, EURUSD=X).</p>
+              <p className="mt-2 max-w-md text-sm text-slate-400">{M.invalidSymbol}</p>
             )}
           </div>
         ) : (
@@ -212,11 +215,11 @@ export default function ExplorerPage() {
             <table className="data-table">
               <thead>
                 <tr>
-                  <SortHeader k="symbol" label="Activo" align="left" sort={sort} onSort={toggleSort} />
-                  <SortHeader k="price" label="Precio" sort={sort} onSort={toggleSort} />
-                  <SortHeader k="change" label="24h" sort={sort} onSort={toggleSort} />
-                  <SortHeader k="volume" label="Volumen 24h" sort={sort} onSort={toggleSort} />
-                  <SortHeader k="cap" label="Capitalización" sort={sort} onSort={toggleSort} />
+                  <SortHeader k="symbol" label={M.cols.asset} align="left" sort={sort} onSort={toggleSort} />
+                  <SortHeader k="price" label={M.cols.price} sort={sort} onSort={toggleSort} />
+                  <SortHeader k="change" label={M.cols.change} sort={sort} onSort={toggleSort} />
+                  <SortHeader k="volume" label={M.cols.volume} sort={sort} onSort={toggleSort} />
+                  <SortHeader k="cap" label={M.cols.cap} sort={sort} onSort={toggleSort} />
                   <th className="w-10" />
                 </tr>
               </thead>
@@ -233,9 +236,9 @@ export default function ExplorerPage() {
                         <span className="min-w-0">
                           <span className="flex items-center gap-2">
                             <span className="ticker-sym text-white">{a.symbol}</span>
-                            {held.has(a.symbol) && <span className="chip text-[var(--brand)]">En cartera</span>}
+                            {held.has(a.symbol) && <span className="chip text-[var(--brand)]">{M.held}</span>}
                           </span>
-                          <span className="block max-w-[260px] truncate text-[11px] text-slate-500">{a.name || assetClassOf(a.symbol)}</span>
+                          <span className="block max-w-[260px] truncate text-[11px] text-slate-500">{a.name || t.common.assetClass[assetClassOf(a.symbol)]}</span>
                         </span>
                       </Link>
                     </td>

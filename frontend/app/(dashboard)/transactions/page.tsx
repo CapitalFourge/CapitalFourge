@@ -1,14 +1,13 @@
 "use client";
 
 import { gql, useQuery } from "@apollo/client";
-import { motion } from "framer-motion";
 import { History, AlertCircle, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useState } from "react";
 
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
+import { formatDateTime, formatPrice, formatQty, formatUSD } from "@/lib/format";
+import { useT } from "@/lib/i18n/provider";
+import { cn } from "@/lib/utils";
 
 const TRANSACTIONS_QUERY = gql`
   query GetTransactions($startDate: String, $endDate: String, $page: Int, $size: Int) {
@@ -84,6 +83,8 @@ interface Portfolio {
 }
 
 export default function TransactionsPage() {
+  const t = useT();
+  const T = t.txPage;
   const [startDate, setStartDate] = useState<string>("");
   const [endDate, setEndDate] = useState<string>("");
   const [page, setPage] = useState(0);
@@ -121,15 +122,20 @@ export default function TransactionsPage() {
     });
   };
 
-  if (loading || ordersLoading) {
-    return <div className="p-8 text-sm uppercase tracking-[0.1em] text-slate-400">Cargando movimientos...</div>;
+  if ((loading || ordersLoading) && !data) {
+    return (
+      <div className="space-y-6" aria-busy="true" aria-label={T.loading}>
+        <div className="skeleton h-9 w-56" />
+        <div className="skeleton h-96" />
+      </div>
+    );
   }
 
   if (error) {
     return (
-      <div className="rounded-xl border border-red-400/20 bg-red-500/10 p-8 text-red-200">
-        <h2 className="text-lg font-semibold">No fue posible cargar las transacciones</h2>
-        <p className="mt-2 text-sm text-red-100/80">{error.message}</p>
+      <div className="panel border-rose-400/20 p-8">
+        <h2 className="text-lg font-semibold text-rose-200">{T.loadError}</h2>
+        <p className="mt-2 text-sm text-rose-100/70">{error.message}</p>
       </div>
     );
   }
@@ -140,200 +146,148 @@ export default function TransactionsPage() {
   const totalPages = txData?.totalPages || 0;
   const currentPage = txData?.number || 0;
 
-  // Add pending limit orders as "pending transactions"
-  // Filter out PENDING transactions from backend to avoid duplicates
-  const backendTransactions = allTransactions.filter((t: Transaction) => t.type !== 'PENDING');
-  const pendingOrders = ordersData?.pendingLimitOrders
-    ?.filter((o: Order) => o.status === 'PENDING')
-    ?.map((o: Order) => ({
-      id: o.id,
-      symbol: o.symbol,
-      type: o.type === 'BUY_LIMIT' ? 'BUY_LIMIT' : 'SELL_LIMIT',
-      quantity: o.quantity,
-      price: o.targetPrice,
-      totalAmount: o.targetPrice * o.quantity,
-      timestamp: o.createdAt,
-      portfolioName: 'Orden límite',
-      isPending: true,
-    })) || [];
+  // Órdenes límite pendientes como "movimientos pendientes" (sin duplicar las PENDING del backend).
+  const backendTransactions = allTransactions.filter((tx: Transaction) => tx.type !== "PENDING");
+  const pendingOrders =
+    ordersData?.pendingLimitOrders
+      ?.filter((o: Order) => o.status === "PENDING")
+      ?.map((o: Order) => ({
+        id: o.id,
+        symbol: o.symbol,
+        type: o.type === "BUY_LIMIT" ? "BUY_LIMIT" : "SELL_LIMIT",
+        quantity: o.quantity,
+        price: o.targetPrice,
+        totalAmount: o.targetPrice * o.quantity,
+        timestamp: o.createdAt,
+        portfolioName: T.limitOrder,
+        isPending: true,
+      })) || [];
 
-  const allItems = [...backendTransactions, ...pendingOrders]
-    .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+  const allItems = [...backendTransactions, ...pendingOrders].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
-  const badgeClass = (type: string) => {
-    if (type === "BUY") return "bg-red-500/10 text-red-200 border-red-400/20";
-    if (type === "SELL") return "bg-green-300/10 text-green-100 border-green-300/20";
-    if (type === "BUY_LIMIT") return "bg-amber-500/10 text-amber-200 border-amber-400/20";
-    if (type === "SELL_LIMIT") return "bg-orange-500/10 text-orange-200 border-orange-400/20";
-    if (type === "PENDING") return "bg-blue-500/10 text-blue-200 border-blue-400/20";
-    if (type === "CANCELLED") return "bg-red-500/10 text-red-200 border-red-400/20";
-    if (type === "EXPIRED") return "bg-gray-500/10 text-gray-200 border-gray-400/20";
-    return "bg-sky-300/10 text-sky-100 border-sky-300/20";
+  const tone = (type: string) => {
+    if (type === "BUY") return "text-gain bg-gain-soft";
+    if (type === "SELL") return "text-loss bg-loss-soft";
+    if (type === "BUY_LIMIT" || type === "SELL_LIMIT" || type === "PENDING") return "text-amber-200 bg-amber-300/10";
+    if (type === "DEPOSIT") return "text-sky-300 bg-sky-400/10";
+    if (type === "WITHDRAWAL") return "text-amber-300 bg-amber-300/10";
+    return "text-slate-300 bg-white/5";
   };
-
-  const formatCurrency = (val: number) =>
-    new Intl.NumberFormat("es-ES", {
-      style: "currency",
-      currency: "USD",
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(val);
-
-  const label = (type: string) => {
-    if (type === "BUY") return "Compra";
-    if (type === "SELL") return "Venta";
-    if (type === "BUY_LIMIT") return "Compra límite";
-    if (type === "SELL_LIMIT") return "Venta límite";
-    if (type === "PENDING") return "Pendiente";
-    if (type === "CANCELLED") return "Cancelada";
-    if (type === "EXPIRED") return "Expirada";
-    return "Efectivo";
-  };
+  const label = (type: string) => t.common.tx[type] ?? T.status[type] ?? t.common.cash;
+  const isCash = (type: string) => type === "DEPOSIT" || type === "WITHDRAWAL";
+  const dateInput =
+    "h-9 rounded-lg border border-white/10 bg-[var(--ink-0)] px-3 text-sm text-white outline-none [color-scheme:dark] focus:border-[var(--brand)]/50";
 
   return (
-    <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }} className="space-y-6">
-      <div className="panel flex flex-col gap-6 p-6 sm:flex-row sm:items-end sm:justify-between sm:p-7">
-        <div>
-          <div className="flex items-center gap-3">
-            <p className="eyebrow">Registro operativo</p>
-            <InfoTooltip
-              title="Movimientos"
-              description="Aquí se registran todas tus compras, ventas, movimientos de efectivo y órdenes límite pendientes. Cada entrada tiene fecha, tipo, activo, cantidad, precio y total."
-            />
-          </div>
-          <h1 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-[28px]">Movimientos</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-300 sm:text-base">
-            Consolida compras, ventas, movimientos de efectivo y órdenes pendientes en una sola tabla operativa.
-          </p>
+    <div className="space-y-6">
+      <header>
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-[28px]">{T.title}</h1>
+          <InfoTooltip title={T.title} description={T.help} />
         </div>
-      </div>
+        <p className="mt-1 text-sm text-slate-400">{T.subtitle}</p>
+      </header>
 
-      <Card className="panel border-white/10 py-0">
-        <CardHeader className="flex flex-col gap-4 px-6 pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <CardTitle className="flex items-center gap-2 text-xl font-semibold text-white">
-            <History className="h-5 w-5 text-slate-400" />
-            Historial reciente
-          </CardTitle>
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2">
-              <label className="text-xs uppercase tracking-[0.1em] text-slate-400">Desde</label>
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-sm text-white focus:border-emerald-400/40 focus:outline-none"
-              />
-            </div>
-            <div className="flex items-center gap-2">
-              <label className="text-xs uppercase tracking-[0.1em] text-slate-400">Hasta</label>
-              <input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-sm text-white focus:border-emerald-400/40 focus:outline-none"
-              />
-            </div>
-            <button
-              onClick={handleFilter}
-              className="rounded-lg bg-emerald-500/20 px-4 py-1.5 text-sm font-medium text-emerald-200 transition hover:bg-emerald-500/30"
-            >
-              Filtrar
+      <section className="panel overflow-hidden">
+        <div className="panel-header">
+          <div className="flex items-center gap-2">
+            <History className="h-4 w-4 text-slate-500" />
+            <h2 className="text-sm font-medium text-slate-300">{T.history}</h2>
+            <span className="num text-xs text-slate-500">· {T.records(totalElements)}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-2 text-xs text-slate-400">
+              {T.from}
+              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={dateInput} />
+            </label>
+            <label className="flex items-center gap-2 text-xs text-slate-400">
+              {T.to}
+              <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className={dateInput} />
+            </label>
+            <button onClick={handleFilter} className="btn-primary h-9 px-3 text-xs">
+              {T.filter}
             </button>
-            <button
-              onClick={handleClear}
-              className="flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.03] px-4 py-1.5 text-sm text-slate-300 transition hover:bg-white/[0.05]"
-            >
+            <button onClick={handleClear} className="btn-secondary h-9 px-3 text-xs">
               <X className="h-3 w-3" />
-              Limpiar
+              {T.clear}
             </button>
           </div>
-        </CardHeader>
-        <span className="px-6 text-xs uppercase tracking-[0.1em] text-slate-400">
-          {totalElements} registros
-        </span>
-        <CardContent className="px-0 pb-4 pt-2">
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="border-white/10 hover:bg-transparent">
-                  <TableHead className="px-6 text-xs uppercase tracking-[0.1em] text-slate-400">Fecha</TableHead>
-                  <TableHead className="text-xs uppercase tracking-[0.1em] text-slate-400">Tipo</TableHead>
-                  <TableHead className="text-xs uppercase tracking-[0.1em] text-slate-400">Activo</TableHead>
-                  <TableHead className="text-xs uppercase tracking-[0.1em] text-slate-400">Cantidad</TableHead>
-                  <TableHead className="text-xs uppercase tracking-[0.1em] text-slate-400">Precio</TableHead>
-                  <TableHead className="text-xs uppercase tracking-[0.1em] text-slate-400">Total</TableHead>
-                  <TableHead className="pr-6 text-xs uppercase tracking-[0.1em] text-slate-400">Portafolio</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {allItems.length === 0 ? (
-                  <TableRow className="border-white/10">
-                    <TableCell colSpan={7} className="px-6 py-16 text-center text-sm text-slate-400">
-                      Todavía no hay movimientos registrados.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  allItems.map((item: Transaction & { isPending?: boolean }) => (
-                    <TableRow key={item.id} className={`border-white/10 hover:bg-white/[0.03] ${item.isPending ? 'bg-amber-500/5' : ''}`}>
-                      <TableCell className="px-6 font-mono text-xs text-slate-400">
-                        {new Date(item.timestamp).toLocaleString("es-ES")}
-                      </TableCell>
-                      <TableCell>
-                        <Badge className={`${badgeClass(item.type)} rounded-full px-3 py-1 text-xs font-medium ${item.isPending ? 'animate-pulse' : ''}`}>
-                          {label(item.type)}
-                          {item.isPending && <AlertCircle className="ml-1 h-3 w-3" />}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="font-medium text-white">{item.symbol || "--"}</TableCell>
-                      <TableCell className="font-mono text-sm text-slate-300">
-                        {item.quantity?.toFixed(4) || "--"}
-                      </TableCell>
-                      <TableCell className="font-mono text-sm text-slate-300">
-                        {formatCurrency(item.price)}
-                      </TableCell>
-                      <TableCell className="font-mono text-sm font-semibold text-white">
-                        {formatCurrency(item.totalAmount)}
-                      </TableCell>
-                      <TableCell className="pr-6 text-sm text-slate-400">{item.portfolioName}</TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-white/10 px-6 py-4">
-              <span className="text-xs text-slate-400">
-                Página {currentPage + 1} de {totalPages}
-              </span>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => {
-                    const newPage = currentPage - 1;
-                    setPage(newPage);
-                    refetch({ ...variables, page: newPage });
-                  }}
-                  disabled={currentPage === 0}
-                  className="rounded-lg border border-white/10 bg-white/[0.03] p-2 text-slate-300 transition hover:bg-white/[0.05] disabled:opacity-50"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-                <button
-                  onClick={() => {
-                    const newPage = currentPage + 1;
-                    setPage(newPage);
-                    refetch({ ...variables, page: newPage });
-                  }}
-                  disabled={currentPage >= totalPages - 1}
-                  className="rounded-lg border border-white/10 bg-white/[0.03] p-2 text-slate-300 transition hover:bg-white/[0.05] disabled:opacity-50"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
+        </div>
+        <div className="overflow-x-auto scrollbar-subtle">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>{T.cols.date}</th>
+                <th>{T.cols.type}</th>
+                <th>{T.cols.asset}</th>
+                <th className="text-right">{T.cols.qty}</th>
+                <th className="text-right">{T.cols.price}</th>
+                <th className="text-right">{T.cols.total}</th>
+                <th>{T.cols.portfolio}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {allItems.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-16 text-center text-sm text-slate-500">
+                    {T.empty}
+                  </td>
+                </tr>
+              ) : (
+                allItems.map((item: Transaction & { isPending?: boolean }) => (
+                  <tr key={item.id} className={cn(item.isPending && "bg-amber-300/[0.04]")}>
+                    <td className="text-xs text-slate-400">
+                      {formatDateTime(item.timestamp, { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                    </td>
+                    <td>
+                      <span className={cn("inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold", tone(item.type))}>
+                        {label(item.type)}
+                        {item.isPending && <AlertCircle className="h-3 w-3" />}
+                      </span>
+                    </td>
+                    <td className="ticker-sym text-white">{isCash(item.type) ? "USD" : item.symbol || "—"}</td>
+                    <td className="text-right text-slate-300">{isCash(item.type) || item.quantity == null ? "—" : formatQty(item.quantity)}</td>
+                    <td className="text-right text-slate-300">{isCash(item.type) ? "—" : formatPrice(item.price)}</td>
+                    <td className="text-right font-medium text-white">{formatUSD(item.totalAmount)}</td>
+                    <td className="text-sm text-slate-400">{item.portfolioName}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between border-t border-white/[0.06] px-5 py-3">
+            <span className="text-xs text-slate-400">{T.page(currentPage + 1, totalPages)}</span>
+            <div className="flex gap-2">
+              <button
+                onClick={() => {
+                  const newPage = currentPage - 1;
+                  setPage(newPage);
+                  refetch({ ...variables, page: newPage });
+                }}
+                disabled={currentPage === 0}
+                aria-label={T.prev}
+                className="btn-secondary h-8 w-8 px-0 disabled:opacity-40"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                onClick={() => {
+                  const newPage = currentPage + 1;
+                  setPage(newPage);
+                  refetch({ ...variables, page: newPage });
+                }}
+                disabled={currentPage >= totalPages - 1}
+                aria-label={T.next}
+                className="btn-secondary h-8 w-8 px-0 disabled:opacity-40"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
             </div>
-          )}
-        </CardContent>
-      </Card>
-    </motion.div>
+          </div>
+        )}
+      </section>
+    </div>
   );
 }

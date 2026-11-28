@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/provider";
 import { Logo } from "@/components/brand/logo";
 import { ByFourge } from "@/components/brand/by-fourge";
 import { WelcomeDialog } from "@/components/ui/welcome-dialog";
@@ -32,30 +33,32 @@ import { TickerTape } from "@/components/shell/ticker-tape";
 import { MarketStatus } from "@/components/shell/market-status";
 import { exitDemo, isDemoMode, resetDemo } from "@/lib/mocks";
 
-type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
+type NavKey = "dashboard" | "portfolios" | "markets" | "transactions" | "ranking" | "settings" | "admin";
+type NavItem = { href: string; key: NavKey; icon: React.ComponentType<{ className?: string }> };
+type GroupKey = "invest" | "community" | "account";
 
-const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
+const NAV_GROUPS: { title: GroupKey; items: NavItem[] }[] = [
   {
-    title: "Inversión",
+    title: "invest",
     items: [
-      { href: "/dashboard", label: "Resumen", icon: LayoutDashboard },
-      { href: "/portfolio", label: "Portafolios", icon: Wallet },
-      { href: "/explorer", label: "Mercados", icon: Compass },
+      { href: "/dashboard", key: "dashboard", icon: LayoutDashboard },
+      { href: "/portfolio", key: "portfolios", icon: Wallet },
+      { href: "/explorer", key: "markets", icon: Compass },
       // { href: "/strategies", label: "Estrategias", icon: BarChart3 }, // PAUSADO - separar a workers Python
-      { href: "/transactions", label: "Movimientos", icon: History },
+      { href: "/transactions", key: "transactions", icon: History },
     ],
   },
   {
-    title: "Comunidad",
-    items: [{ href: "/leaderboard", label: "Ranking", icon: Trophy }],
+    title: "community",
+    items: [{ href: "/leaderboard", key: "ranking", icon: Trophy }],
   },
   {
-    title: "Cuenta",
-    items: [{ href: "/settings", label: "Configuración", icon: Settings }],
+    title: "account",
+    items: [{ href: "/settings", key: "settings", icon: Settings }],
   },
 ];
 
-const ADMIN_ITEM: NavItem = { href: "/admin", label: "Admin", icon: ShieldCheck };
+const ADMIN_ITEM: NavItem = { href: "/admin", key: "admin", icon: ShieldCheck };
 
 const ME_QUERY = gql`
   query GetMeForWelcome {
@@ -72,8 +75,9 @@ function isActive(pathname: string, href: string) {
 }
 
 function Brand({ compact = false }: { compact?: boolean }) {
+  const t = useT();
   return (
-    <Link href="/dashboard" className="flex items-center" aria-label="Capital Fourge, ir al resumen">
+    <Link href="/dashboard" className="flex items-center" aria-label={t.nav.homePanel}>
       <span className="flex flex-col items-start gap-1.5">
         <Logo size={compact ? "sm" : "md"} />
         {!compact && <ByFourge variant="symbol" size={11} className="pl-0.5" />}
@@ -82,12 +86,13 @@ function Brand({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function SideNav({ items, pathname, onNavigate }: { items: { title: string; items: NavItem[] }[]; pathname: string; onNavigate?: () => void }) {
+function SideNav({ items, pathname, onNavigate }: { items: { title: GroupKey; items: NavItem[] }[]; pathname: string; onNavigate?: () => void }) {
+  const t = useT();
   return (
-    <nav className="flex-1 space-y-6" aria-label="Navegación principal">
+    <nav className="flex-1 space-y-6" aria-label={t.nav.mainNav}>
       {items.map((group) => (
         <div key={group.title}>
-          <p className="px-3 pb-2 text-[10px] font-medium uppercase tracking-[0.16em] text-slate-500">{group.title}</p>
+          <p className="px-3 pb-2 text-[10px] font-medium uppercase tracking-[0.16em] text-slate-500">{t.nav.groups[group.title]}</p>
           <ul className="space-y-0.5">
             {group.items.map((item) => {
               const Icon = item.icon;
@@ -105,7 +110,7 @@ function SideNav({ items, pathname, onNavigate }: { items: { title: string; item
                   >
                     {active && <span className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-[var(--brand)]" />}
                     <Icon className={cn("h-4 w-4", active ? "text-[var(--brand)]" : "text-slate-500 group-hover:text-slate-300")} />
-                    <span className="font-medium">{item.label}</span>
+                    <span className="font-medium">{t.nav[item.key]}</span>
                   </Link>
                 </li>
               );
@@ -118,14 +123,15 @@ function SideNav({ items, pathname, onNavigate }: { items: { title: string; item
 }
 
 function DemoCard() {
+  const t = useT();
   const [confirming, setConfirming] = useState(false);
   return (
     <div className="rounded-lg border border-amber-300/20 bg-amber-300/[0.06] p-3">
       <div className="flex items-center gap-2 text-xs font-semibold text-amber-200">
         <FlaskConical className="h-3.5 w-3.5" />
-        Modo demo
+        {t.shell.demoMode}
       </div>
-      <p className="mt-1 text-[11px] leading-relaxed text-amber-100/70">Datos simulados guardados en este navegador. Nada llega al servidor.</p>
+      <p className="mt-1 text-[11px] leading-relaxed text-amber-100/70">{t.shell.demoBody}</p>
       {confirming ? (
         <div className="mt-2 flex gap-2">
           <button
@@ -136,10 +142,10 @@ function DemoCard() {
             }}
             className="flex-1 rounded-md bg-amber-300 px-2 py-1 text-[11px] font-semibold text-amber-950"
           >
-            Sí, reiniciar
+            {t.shell.demoResetConfirm}
           </button>
           <button type="button" onClick={() => setConfirming(false)} className="rounded-md px-2 py-1 text-[11px] text-amber-100/80 hover:bg-white/5">
-            Cancelar
+            {t.common.cancel}
           </button>
         </div>
       ) : (
@@ -148,7 +154,7 @@ function DemoCard() {
           onClick={() => setConfirming(true)}
           className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-200 hover:text-amber-100"
         >
-          <RotateCcw className="h-3 w-3" /> Reiniciar datos de prueba
+          <RotateCcw className="h-3 w-3" /> {t.shell.demoReset}
         </button>
       )}
     </div>
@@ -156,6 +162,7 @@ function DemoCard() {
 }
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const t = useT();
   const pathname = usePathname();
   const router = useRouter();
   const { data, loading, error } = useQuery(ME_QUERY, {
@@ -177,7 +184,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const isAdmin = !isSSR && data?.me?.role === "ADMIN";
 
   const groups = isAdmin
-    ? NAV_GROUPS.map((g) => (g.title === "Cuenta" ? { ...g, items: [...g.items, ADMIN_ITEM] } : g))
+    ? NAV_GROUPS.map((g) => (g.title === "account" ? { ...g, items: [...g.items, ADMIN_ITEM] } : g))
     : NAV_GROUPS;
 
   const handleLogout = () => {
@@ -223,15 +230,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           {initials}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-white">{username || "Tu cuenta"}</p>
+          <p className="truncate text-sm font-medium text-white">{username || t.nav.yourAccount}</p>
           <p className="truncate text-[11px] text-slate-500">{mounted ? (user?.email ?? "") : ""}</p>
         </div>
         <button
           type="button"
           onClick={handleLogout}
           className="rounded-md p-1.5 text-slate-500 transition hover:bg-rose-500/10 hover:text-rose-300"
-          aria-label="Cerrar sesión"
-          title="Cerrar sesión"
+          aria-label={t.nav.logout}
+          title={t.nav.logout}
         >
           <LogOut className="h-4 w-4" />
         </button>
@@ -253,12 +260,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         {/* Drawer móvil */}
         {mobileNavOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menú">
-            <button className="absolute inset-0 bg-black/60" aria-label="Cerrar menú" onClick={() => setMobileNavOpen(false)} />
+          <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={t.nav.mainNav}>
+            <button className="absolute inset-0 bg-black/60" aria-label={t.nav.closeMenu} onClick={() => setMobileNavOpen(false)} />
             <div className="absolute inset-y-0 left-0 flex w-[min(280px,85vw)] flex-col border-r border-white/10 bg-[var(--ink-1)] px-3 py-5">
               <div className="flex items-center justify-between px-2 pb-6">
                 <Brand compact />
-                <button onClick={() => setMobileNavOpen(false)} className="rounded-md p-1.5 text-slate-400 hover:bg-white/5" aria-label="Cerrar menú">
+                <button onClick={() => setMobileNavOpen(false)} className="rounded-md p-1.5 text-slate-400 hover:bg-white/5" aria-label={t.nav.closeMenu}>
                   <X className="h-5 w-5" />
                 </button>
               </div>
@@ -275,7 +282,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <button
                 onClick={() => setMobileNavOpen(true)}
                 className="rounded-md p-1.5 text-slate-300 hover:bg-white/5 lg:hidden"
-                aria-label="Abrir menú"
+                aria-label={t.nav.openMenu}
               >
                 <Menu className="h-5 w-5" />
               </button>
@@ -288,7 +295,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 className="ml-auto flex h-9 w-full max-w-md items-center gap-2 rounded-lg border border-white/10 bg-[var(--ink-1)] px-3 text-sm text-slate-500 transition hover:border-white/20 hover:text-slate-300 lg:ml-0"
               >
                 <Search className="h-4 w-4" />
-                <span className="truncate">Buscar activos, portafolios…</span>
+                <span className="truncate">{t.nav.search}</span>
                 <span className="ml-auto hidden items-center gap-1 sm:flex">
                   <span className="kbd">Ctrl</span>
                   <span className="kbd">K</span>
@@ -316,8 +323,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 }
 
 function PageSkeleton() {
+  const t = useT();
   return (
-    <div className="space-y-6" aria-busy="true" aria-label="Cargando">
+    <div className="space-y-6" aria-busy="true" aria-label={t.shell.loading}>
       <div className="skeleton h-8 w-64" />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (

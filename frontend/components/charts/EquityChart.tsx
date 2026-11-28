@@ -6,8 +6,9 @@
 import { useMemo, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-import { formatPct, formatUSD } from "@/lib/format";
+import { formatDate, formatDateTime, formatPct, formatUSD } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/provider";
 
 export interface EquityPoint {
   t: number; // epoch ms
@@ -25,13 +26,13 @@ const RANGES = [
 
 type RangeId = (typeof RANGES)[number]["id"];
 
-const dateFmt = new Intl.DateTimeFormat("es-CO", { day: "2-digit", month: "short" });
-const fullFmt = new Intl.DateTimeFormat("es-CO", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const dateFmt = { format: (d: Date) => formatDate(d, { day: "2-digit", month: "short" }) };
+const fullFmt = { format: (d: Date) => formatDateTime(d, { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) };
 
 export function EquityChart({
   points,
   className,
-  emptyLabel = "Aún no hay movimientos para dibujar la curva.",
+  emptyLabel,
   title,
   subtitle,
 }: {
@@ -41,6 +42,7 @@ export function EquityChart({
   title?: string;
   subtitle?: string;
 }) {
+  const t = useT();
   const [range, setRange] = useState<RangeId>("ALL");
   // Instante de referencia fijado al montar (la regla de pureza no permite Date.now() en render).
   const [now] = useState(() => Date.now());
@@ -81,16 +83,16 @@ export function EquityChart({
               <span className={cn("num text-sm font-medium", up ? "text-gain" : "text-loss")}>
                 {delta >= 0 ? "+" : "−"}
                 {formatUSD(Math.abs(delta))} ({formatPct(deltaPct)})
-                <span className="ml-1 font-normal text-slate-500">rendimiento del periodo</span>
+                <span className="ml-1 font-normal text-slate-500">{t.equity.periodReturn}</span>
               </span>
             )}
           </div>
           {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
         </div>
-        <div className="segmented" role="tablist" aria-label="Rango de fechas">
+        <div className="segmented" role="tablist" aria-label={t.equity.rangeLabel}>
           {RANGES.map((r) => (
             <button key={r.id} type="button" role="tab" aria-selected={range === r.id} data-active={range === r.id} onClick={() => setRange(r.id)}>
-              {r.label}
+              {t.equity.ranges[r.id]}
             </button>
           ))}
         </div>
@@ -98,7 +100,7 @@ export function EquityChart({
 
       <div className="min-h-0 flex-1 px-2 pb-3 pt-2">
         {data.length < 2 ? (
-          <div className="flex h-full min-h-[220px] items-center justify-center text-sm text-slate-500">{emptyLabel}</div>
+          <div className="flex h-full min-h-[220px] items-center justify-center text-sm text-slate-500">{emptyLabel ?? t.equity.empty}</div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={data} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
@@ -140,7 +142,7 @@ export function EquityChart({
                       <p className="num mt-1 text-sm font-semibold text-white">{formatUSD(p.value)}</p>
                       {p.flow ? (
                         <p className="num text-sky-300">
-                          {p.flow > 0 ? "Aporte de " : "Retiro de "}
+                          {p.flow > 0 ? t.equity.deposit : t.equity.withdrawal}{" "}
                           {formatUSD(Math.abs(p.flow))}
                         </p>
                       ) : null}

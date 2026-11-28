@@ -219,8 +219,9 @@ describe('DashboardPage', () => {
   it('muestra los botones de recargar y retirar', async () => {
     renderPage();
     await screen.findByText(/testuser/);
-    expect(screen.getByText('Recargar')).toBeInTheDocument();
-    expect(screen.getByText('Retirar')).toBeInTheDocument();
+    // El diálogo de efectivo incluye sus propias pestañas con el mismo texto.
+    expect(screen.getAllByText('Recargar').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Retirar').length).toBeGreaterThan(0);
   });
 
   it('muestra el error si la query falla', async () => {

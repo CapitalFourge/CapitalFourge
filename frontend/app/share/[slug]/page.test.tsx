@@ -94,7 +94,7 @@ describe('SharedPortfolioPage', () => {
     );
 
     expect(await screen.findByRole('heading', { name: 'Cartera pública' })).toBeInTheDocument();
-    expect(screen.getByText('Movimientos')).toBeInTheDocument();
+    expect(screen.getByText('Actividad')).toBeInTheDocument();
     expect(screen.getByText('Compra')).toBeInTheDocument();
     expect(screen.getAllByText('AAPL').length).toBeGreaterThan(0);
   });

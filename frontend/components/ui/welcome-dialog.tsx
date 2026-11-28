@@ -4,6 +4,7 @@ import { gql, useMutation, useQuery } from "@apollo/client";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Sparkles } from "lucide-react";
+import { useT } from "@/lib/i18n/provider";
 
 const ME_QUERY = gql`
   query GetMeForWelcome {
@@ -24,6 +25,7 @@ const DISMISS_WELCOME = gql`
 `;
 
 export function WelcomeDialog() {
+  const t = useT();
   const { data, loading } = useQuery(ME_QUERY);
   const [dismissWelcome] = useMutation(DISMISS_WELCOME, {
     refetchQueries: [{ query: ME_QUERY }],
@@ -44,26 +46,26 @@ export function WelcomeDialog() {
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-emerald-300" />
-             <DialogTitle className="text-xl text-white">Bienvenido a Capital Fourge</DialogTitle>
+            <Sparkles className="h-5 w-5 text-[var(--brand)]" />
+             <DialogTitle className="text-xl text-white">{t.welcome.title}</DialogTitle>
           </div>
           <DialogDescription className="text-sm leading-7 text-slate-300 pt-2">
-            En Capital Fourge queremos que aprendas o mejores tus conocimientos en inversión y los puedas demostrar con nuestro ranking de estrategias.
+            {t.welcome.p1}
             <br /><br />
-            En esta aplicación podrás recargar dinero de papel sin límites para crear portafolios según tu gusto, con distintos riesgos (agresivo o conservador) o enfoques (tecnológico, energético, inmobiliario, etc).
+            {t.welcome.p2}
             <br /><br />
-            Para comenzar, recarga tu cuenta y crea tu primer portafolio. Después ve a Mercado y agrega los activos que quieras.
+            {t.welcome.p3}
             <br /><br />
-            Esperamos ser de mucha utilidad para ti y que aprendas mucho. Cualquier comentario para mejorar lo agradeceríamos mucho.
+            {t.welcome.p4}
           </DialogDescription>
         </DialogHeader>
 
         <DialogFooter>
           <Button
             onClick={handleClose}
-            className="h-11 rounded-full bg-emerald-300 px-6 text-slate-950 hover:bg-emerald-200"
+            className="h-10 rounded-lg px-5 font-semibold"
           >
-            Entendido, empecemos
+            {t.welcome.cta}
           </Button>
         </DialogFooter>
       </DialogContent>

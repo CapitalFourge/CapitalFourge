@@ -20,10 +20,12 @@ import {
   formatQty,
   formatSignedUSD,
   formatUSD,
-  greeting,
+  dayPart,
+  formatRelative,
   trendClass,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/provider";
 
 const DASHBOARD_QUERY = gql`
   query GetDashboardData {
@@ -168,24 +170,16 @@ const fadeUp = {
   show: (i: number) => ({ opacity: 1, y: 0, transition: { delay: i * 0.04, duration: 0.3, ease: [0.22, 1, 0.36, 1] } }),
 };
 
-const TX_LABEL: Record<string, { label: string; tone: string }> = {
-  BUY: { label: "Compra", tone: "text-gain bg-gain-soft" },
-  SELL: { label: "Venta", tone: "text-loss bg-loss-soft" },
-  DEPOSIT: { label: "Asignación", tone: "text-sky-300 bg-sky-400/10" },
-  WITHDRAWAL: { label: "Retiro", tone: "text-amber-300 bg-amber-300/10" },
+const TX_TONE: Record<string, string> = {
+  BUY: "text-gain bg-gain-soft",
+  SELL: "text-loss bg-loss-soft",
+  DEPOSIT: "text-sky-300 bg-sky-400/10",
+  WITHDRAWAL: "text-amber-300 bg-amber-300/10",
 };
 
-const relFmt = new Intl.RelativeTimeFormat("es", { numeric: "auto" });
-function relativeTime(iso: string) {
-  const diff = (new Date(iso).getTime() - Date.now()) / 1000;
-  const abs = Math.abs(diff);
-  if (abs < 3600) return relFmt.format(Math.round(diff / 60), "minute");
-  if (abs < 86400) return relFmt.format(Math.round(diff / 3600), "hour");
-  if (abs < 86400 * 30) return relFmt.format(Math.round(diff / 86400), "day");
-  return new Date(iso).toLocaleDateString("es-CO", { day: "2-digit", month: "short" });
-}
-
 export default function DashboardPage() {
+  const { t, locale } = useI18n();
+  const d = t.dash;
   const [moversTab, setMoversTab] = useState<"gain" | "loss" | "active">("gain");
 
   const { data, error, loading } = useQuery(DASHBOARD_QUERY, { pollInterval: 60000, fetchPolicy: "cache-and-network" });
@@ -284,7 +278,7 @@ export default function DashboardPage() {
   if (error) {
     return (
       <div className="panel border-rose-400/20 p-8">
-        <h2 className="text-lg font-semibold text-rose-200">No fue posible cargar el resumen</h2>
+        <h2 className="text-lg font-semibold text-rose-200">{d.loadError}</h2>
         <p className="mt-2 text-sm text-rose-100/70">{error.message}</p>
       </div>
     );
@@ -309,32 +303,32 @@ export default function DashboardPage() {
 
   const kpis = [
     {
-      label: "Patrimonio total",
+      label: d.netWorth,
       value: formatUSD(totals.netWorth),
-      sub: `${portfolios.length} ${portfolios.length === 1 ? "portafolio" : "portafolios"} + billetera`,
-      help: "Billetera + efectivo en portafolios + valor de mercado de tus posiciones.",
+      sub: d.netWorthSub(portfolios.length),
+      help: d.netWorthHelp,
     },
     {
-      label: "Ganancia no realizada",
+      label: d.unrealized,
       value: formatSignedUSD(totals.unrealized),
       valueClass: trendClass(totals.unrealized),
-      sub: `${formatPct(totals.unrealizedPct)} sobre ${formatUSD(totals.cost, { decimals: 0 })} invertidos`,
-      help: "Diferencia entre el valor actual de tus posiciones y lo que pagaste por ellas.",
+      sub: d.unrealizedSub(formatPct(totals.unrealizedPct), formatUSD(totals.cost, { decimals: 0 })),
+      help: d.unrealizedHelp,
     },
     {
-      label: "Valor en posiciones",
+      label: d.positionsValue,
       value: formatUSD(totals.positionsValue),
-      sub: `${holdings.length} activos distintos`,
-      help: "Suma de cantidad × precio actual de todas tus posiciones abiertas.",
+      sub: d.positionsSub(holdings.length),
+      help: d.positionsHelp,
     },
     {
-      label: "Efectivo disponible",
+      label: d.cashAvailable,
       value: formatUSD(cash),
       sub:
         totals.portfolioLocked + locked > 0
-          ? `+${formatUSD(totals.portfolioCash, { decimals: 0 })} en portafolios · ${formatUSD(totals.portfolioLocked + locked, { decimals: 0 })} en órdenes`
-          : `+${formatUSD(totals.portfolioCash, { decimals: 0 })} sin invertir en portafolios`,
-      help: "Billetera global sin asignar. Para invertir, asígnalo a un portafolio. 'Reservado' es efectivo bloqueado por órdenes límite.",
+          ? d.cashSubOrders(formatUSD(totals.portfolioCash, { decimals: 0 }), formatUSD(totals.portfolioLocked + locked, { decimals: 0 }))
+          : d.cashSub(formatUSD(totals.portfolioCash, { decimals: 0 })),
+      help: d.cashHelp,
     },
   ];
 
@@ -346,41 +340,41 @@ export default function DashboardPage() {
       <motion.header initial="hidden" animate="show" custom={0} variants={fadeUp} className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-sm text-slate-400">
-            {new Date().toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" })}
+            {new Date().toLocaleDateString(locale === "es" ? "es-CO" : "en-US", { weekday: "long", day: "numeric", month: "long" })}
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white sm:text-[28px]">
-            {greeting()}
+            {t.common.greeting[dayPart()]}
             {username ? `, ${username}` : ""}
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <GlobalCashActionDialog initialType="deposit">
             <Button variant="secondary" className="h-9 gap-2 rounded-lg border border-white/10 bg-[var(--ink-2)] text-slate-200 hover:bg-[var(--ink-3)]">
-              <ArrowDownToLine className="h-4 w-4" /> Recargar
+              <ArrowDownToLine className="h-4 w-4" /> {d.topup}
             </Button>
           </GlobalCashActionDialog>
           <GlobalCashActionDialog initialType="withdraw">
             <Button variant="secondary" className="h-9 gap-2 rounded-lg border border-white/10 bg-[var(--ink-2)] text-slate-200 hover:bg-[var(--ink-3)]">
-              <ArrowUpFromLine className="h-4 w-4" /> Retirar
+              <ArrowUpFromLine className="h-4 w-4" /> {d.withdraw}
             </Button>
           </GlobalCashActionDialog>
           {portfolios.length > 0 ? (
             <>
               <TradeDialog portfolios={portfolios} defaultType="sell" portfolioPositions={portfolioPositions}>
                 <Button variant="secondary" className="h-9 gap-2 rounded-lg border border-white/10 bg-[var(--ink-2)] text-slate-200 hover:bg-[var(--ink-3)]">
-                  <TrendingDown className="h-4 w-4" /> Vender
+                  <TrendingDown className="h-4 w-4" /> {d.sell}
                 </Button>
               </TradeDialog>
               <TradeDialog portfolios={portfolios} defaultType="buy" portfolioPositions={portfolioPositions}>
                 <Button className="h-9 gap-2 rounded-lg font-semibold">
-                  <ShoppingCart className="h-4 w-4" /> Operar
+                  <ShoppingCart className="h-4 w-4" /> {d.trade}
                 </Button>
               </TradeDialog>
             </>
           ) : (
             <Button asChild className="h-9 gap-2 rounded-lg font-semibold">
               <Link href="/portfolio">
-                <Plus className="h-4 w-4" /> Crear portafolio
+                <Plus className="h-4 w-4" /> {d.createPortfolio}
               </Link>
             </Button>
           )}
@@ -388,7 +382,7 @@ export default function DashboardPage() {
       </motion.header>
 
       {/* KPIs */}
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Indicadores principales">
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label={d.kpiAria}>
         {kpis.map((k, i) => (
           <motion.div key={k.label} initial="hidden" animate="show" custom={i + 1} variants={fadeUp} className="panel px-4 py-4">
             <div className="flex items-center justify-between">
@@ -405,8 +399,8 @@ export default function DashboardPage() {
       <section className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-3">
         <motion.div initial="hidden" animate="show" custom={5} variants={fadeUp} className="panel xl:col-span-2">
           <EquityChart
-            title="Valor de tus portafolios"
-            subtitle="Calculado tras cada operación y al precio actual"
+            title={d.equityTitle}
+            subtitle={d.equitySub}
             points={equityPoints}
             className="h-[380px]"
           />
@@ -414,21 +408,21 @@ export default function DashboardPage() {
 
         <motion.div initial="hidden" animate="show" custom={6} variants={fadeUp} className="panel flex flex-col">
           <div className="panel-header">
-            <h2 className="text-sm font-medium text-slate-300">Distribución del patrimonio</h2>
+            <h2 className="text-sm font-medium text-slate-300">{d.distribution}</h2>
             <span className="num text-xs text-slate-500">{formatUSD(totals.netWorth, { decimals: 0 })}</span>
           </div>
           <div className="flex flex-1 flex-col gap-5 p-5">
             {/* Barra segmentada: parte-todo de un vistazo, ≤ 6 segmentos con 2px de separación */}
-            <div className="flex h-3 w-full gap-[2px] overflow-hidden rounded-full" role="img" aria-label="Distribución por clase de activo">
+            <div className="flex h-3 w-full gap-[2px] overflow-hidden rounded-full" role="img" aria-label={d.distributionAria}>
               {allocation.map((a) => (
-                <div key={a.key} style={{ width: `${a.pct}%`, background: a.color }} className="h-full first:rounded-l-full last:rounded-r-full" title={`${a.key}: ${a.pct.toFixed(1)}%`} />
+                <div key={a.key} style={{ width: `${a.pct}%`, background: a.color }} className="h-full first:rounded-l-full last:rounded-r-full" title={`${t.common.assetClass[a.key]}: ${a.pct.toFixed(1)}%`} />
               ))}
             </div>
             <ul className="space-y-3">
               {allocation.map((a) => (
                 <li key={a.key} className="flex items-center gap-3 text-sm">
                   <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: a.color }} aria-hidden />
-                  <span className="text-slate-300">{a.key}</span>
+                  <span className="text-slate-300">{t.common.assetClass[a.key]}</span>
                   <span className="num ml-auto text-slate-400">{formatUSD(a.value, { decimals: 0 })}</span>
                   <span className="num w-14 text-right font-medium text-white">{a.pct.toFixed(1)}%</span>
                 </li>
@@ -438,16 +432,16 @@ export default function DashboardPage() {
               {(() => {
                 const top = holdings[0];
                 const topPct = top ? (top.value / (totals.netWorth || 1)) * 100 : 0;
-                if (!top) return "Asigna efectivo a un portafolio y haz tu primera compra para ver tu distribución.";
+                if (!top) return d.distEmpty;
                 if (topPct > 25)
                   return (
                     <>
-                      <span className="font-medium text-amber-200">Concentración alta:</span> {top.symbol} pesa {topPct.toFixed(1)}% de tu patrimonio. Una caída del 20% en ese activo restaría {formatUSD(top.value * 0.2, { decimals: 0 })}.
+                      <span className="font-medium text-amber-200">{d.concentrationHigh}</span> {d.concentrationBody(top.symbol, topPct.toFixed(1), formatUSD(top.value * 0.2, { decimals: 0 }))}
                     </>
                   );
                 return (
                   <>
-                    <span className="font-medium text-emerald-200">Bien diversificado:</span> tu mayor posición ({top.symbol}) pesa {topPct.toFixed(1)}% del patrimonio.
+                    <span className="font-medium text-emerald-200">{d.diversified}</span> {d.diversifiedBody(top.symbol, topPct.toFixed(1))}
                   </>
                 );
               })()}
@@ -461,27 +455,27 @@ export default function DashboardPage() {
         <motion.div initial="hidden" animate="show" custom={7} variants={fadeUp} className="panel overflow-hidden xl:col-span-2">
           <div className="panel-header">
             <div>
-              <h2 className="text-sm font-medium text-slate-300">Posiciones principales</h2>
-              <p className="text-xs text-slate-500">Agregadas en todos tus portafolios</p>
+              <h2 className="text-sm font-medium text-slate-300">{d.topPositions}</h2>
+              <p className="text-xs text-slate-500">{d.topPositionsSub}</p>
             </div>
             <Link href="/portfolio" className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 hover:text-white">
-              Ver portafolios <ArrowRight className="h-3.5 w-3.5" />
+              {d.viewPortfolios} <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
           {holdings.length === 0 ? (
-            <div className="px-5 py-12 text-center text-sm text-slate-500">Todavía no tienes posiciones abiertas.</div>
+            <div className="px-5 py-12 text-center text-sm text-slate-500">{d.noPositions}</div>
           ) : (
             <div className="overflow-x-auto scrollbar-subtle">
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Activo</th>
-                    <th className="text-right">Cantidad</th>
-                    <th className="text-right">Precio medio</th>
-                    <th className="text-right">Precio actual</th>
-                    <th className="text-right">Valor</th>
-                    <th className="text-right">Ganancia</th>
-                    <th className="w-32">Peso</th>
+                    <th>{d.cols.asset}</th>
+                    <th className="text-right">{d.cols.qty}</th>
+                    <th className="text-right">{d.cols.avg}</th>
+                    <th className="text-right">{d.cols.price}</th>
+                    <th className="text-right">{d.cols.value}</th>
+                    <th className="text-right">{d.cols.gain}</th>
+                    <th className="w-32">{d.cols.weight}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -526,15 +520,15 @@ export default function DashboardPage() {
         <motion.div initial="hidden" animate="show" custom={8} variants={fadeUp} className="panel flex flex-col overflow-hidden">
           <div className="panel-header">
             <h2 className="flex items-center gap-2 text-sm font-medium text-slate-300">
-              <Trophy className="h-4 w-4 text-amber-300" /> Ranking público
+              <Trophy className="h-4 w-4 text-amber-300" /> {d.publicRanking}
             </h2>
             <Link href="/leaderboard" className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 hover:text-white">
-              Ver todo <ArrowRight className="h-3.5 w-3.5" />
+              {t.common.seeAll} <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
           {leaderboard.length === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center px-5 py-10 text-center text-sm text-slate-500">
-              No hay portafolios públicos aún. Haz público uno de los tuyos para aparecer aquí.
+              {d.noPublic}
             </div>
           ) : (
             <ol className="divide-y divide-white/[0.05]">
@@ -554,7 +548,7 @@ export default function DashboardPage() {
                       <div className="min-w-0 flex-1">
                         <p className="flex items-center gap-2 truncate text-sm font-medium text-white">
                           <span className="truncate">{entry.name}</span>
-                          {mine && <span className="chip text-[var(--brand)]">Tuyo</span>}
+                          {mine && <span className="chip text-[var(--brand)]">{t.common.yours}</span>}
                         </p>
                         <p className="truncate text-[11px] text-slate-500">{entry.positions?.slice(0, 3).map((p) => p.symbol).join(" · ")}</p>
                       </div>
@@ -572,12 +566,12 @@ export default function DashboardPage() {
       <section className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-2">
         <motion.div initial="hidden" animate="show" custom={9} variants={fadeUp} className="panel overflow-hidden">
           <div className="panel-header">
-            <h2 className="text-sm font-medium text-slate-300">Movimientos del mercado</h2>
-            <div className="segmented" role="tablist" aria-label="Tipo de movimiento">
+            <h2 className="text-sm font-medium text-slate-300">{d.marketMoves}</h2>
+            <div className="segmented" role="tablist" aria-label={d.moveType}>
               {[
-                { id: "gain", label: "Suben" },
-                { id: "loss", label: "Bajan" },
-                { id: "active", label: "Más negociados" },
+                { id: "gain", label: d.tabs.gain },
+                { id: "loss", label: d.tabs.loss },
+                { id: "active", label: d.tabs.active },
               ].map((t) => (
                 <button key={t.id} type="button" role="tab" aria-selected={moversTab === t.id} data-active={moversTab === t.id} onClick={() => setMoversTab(t.id as typeof moversTab)}>
                   {t.label}
@@ -592,7 +586,7 @@ export default function DashboardPage() {
               ))}
             </div>
           ) : movers.length === 0 ? (
-            <div className="px-5 py-10 text-center text-sm text-slate-500">Sin datos de mercado suficientes ahora mismo.</div>
+            <div className="px-5 py-10 text-center text-sm text-slate-500">{d.noMarketData}</div>
           ) : (
             <ul className="divide-y divide-white/[0.05]">
               {movers.map((m) => (
@@ -600,7 +594,7 @@ export default function DashboardPage() {
                   <Link href={`/explorer/${encodeURIComponent(m.symbol)}`} className="flex items-center gap-4 px-5 py-2.5 transition-colors hover:bg-white/[0.025]">
                     <div className="min-w-0 flex-1">
                       <p className="ticker-sym text-white">{m.symbol}</p>
-                      <p className="truncate text-[11px] text-slate-500">{m.name || "Activo monitoreado"}</p>
+                      <p className="truncate text-[11px] text-slate-500">{m.name || d.monitored}</p>
                     </div>
                     <span className="num text-sm text-slate-200">{formatPrice(m.price)}</span>
                     <span className={cn("num w-20 rounded-md px-2 py-1 text-right text-xs font-semibold", m.changePercent >= 0 ? "bg-gain-soft text-gain" : "bg-loss-soft text-loss")}>
@@ -616,17 +610,17 @@ export default function DashboardPage() {
 
         <motion.div initial="hidden" animate="show" custom={10} variants={fadeUp} className="panel overflow-hidden">
           <div className="panel-header">
-            <h2 className="text-sm font-medium text-slate-300">Actividad reciente</h2>
+            <h2 className="text-sm font-medium text-slate-300">{d.recentActivity}</h2>
             <Link href="/transactions" className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 hover:text-white">
-              Historial completo <ArrowRight className="h-3.5 w-3.5" />
+              {d.fullHistory} <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
           {transactions.length === 0 ? (
-            <div className="px-5 py-10 text-center text-sm text-slate-500">Tus operaciones aparecerán aquí.</div>
+            <div className="px-5 py-10 text-center text-sm text-slate-500">{d.noActivity}</div>
           ) : (
             <ul className="divide-y divide-white/[0.05]">
               {transactions.slice(0, 7).map((tx) => {
-                const meta = TX_LABEL[tx.type] ?? { label: tx.type, tone: "text-slate-300 bg-white/5" };
+                const meta = { label: t.common.tx[tx.type] ?? tx.type, tone: TX_TONE[tx.type] ?? "text-slate-300 bg-white/5" };
                 const amount = tx.totalAmount ?? tx.quantity * tx.price;
                 const isCash = tx.type === "DEPOSIT" || tx.type === "WITHDRAWAL";
                 return (
@@ -635,7 +629,7 @@ export default function DashboardPage() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm text-slate-200">
                         {isCash ? (
-                          "Efectivo"
+                          t.common.cash
                         ) : (
                           <>
                             <span className="ticker-sym text-white">{tx.symbol}</span>{" "}
@@ -649,7 +643,7 @@ export default function DashboardPage() {
                     </div>
                     <div className="text-right">
                       <p className="num text-sm font-medium text-white">{formatUSD(amount)}</p>
-                      <p className="text-[11px] text-slate-500">{relativeTime(tx.timestamp)}</p>
+                      <p className="text-[11px] text-slate-500">{formatRelative(tx.timestamp)}</p>
                     </div>
                   </li>
                 );
@@ -661,11 +655,11 @@ export default function DashboardPage() {
 
       {/* Portafolios */}
       {portfolios.length > 0 && (
-        <section aria-label="Tus portafolios">
+        <section aria-label={d.yourPortfolios}>
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-medium text-slate-300">Tus portafolios</h2>
+            <h2 className="text-sm font-medium text-slate-300">{d.yourPortfolios}</h2>
             <Link href="/portfolio" className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 hover:text-white">
-              Gestionar <ArrowRight className="h-3.5 w-3.5" />
+              {d.manage} <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -678,14 +672,14 @@ export default function DashboardPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate font-medium text-white">{p.name}</p>
-                    <p className="mt-0.5 text-xs text-slate-500">{p.positions?.length ?? 0} posiciones</p>
+                    <p className="mt-0.5 text-xs text-slate-500">{d.positionsCount(p.positions?.length ?? 0)}</p>
                   </div>
                   <span className={cn("num rounded-md px-2 py-0.5 text-xs font-semibold", p.performance >= 0 ? "bg-gain-soft text-gain" : "bg-loss-soft text-loss")}>
                     {formatPct(p.performance)}
                   </span>
                 </div>
                 <p className="num mt-4 text-xl font-semibold tracking-tight text-white">{formatUSD(p.totalValue ?? 0)}</p>
-                <p className="num mt-0.5 text-xs text-slate-500">{formatUSD(p.allocatedCash ?? 0)} en efectivo</p>
+                <p className="num mt-0.5 text-xs text-slate-500">{d.inCash(formatUSD(p.allocatedCash ?? 0))}</p>
               </Link>
             ))}
           </div>

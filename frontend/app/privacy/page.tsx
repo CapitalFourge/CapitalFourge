@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { LegalLanguageNotice } from "@/components/legal-language-notice";
 import Link from "next/link";
 import { ArrowLeft, Shield } from "lucide-react";
 
@@ -23,6 +24,7 @@ export default function PrivacyPage() {
             </div>
             <div>
               <p className="eyebrow">Política de Privacidad</p>
+              <LegalLanguageNotice />
               <h1 className="text-4xl font-semibold tracking-[-0.04em] text-white md:text-5xl">Protegemos tus datos con transparencia.</h1>
             </div>
           </div>

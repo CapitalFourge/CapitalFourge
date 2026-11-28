@@ -11,6 +11,7 @@ import { ArrowRight, Compass, CornerDownLeft, History, LayoutDashboard, Loader2,
 
 import { cn } from "@/lib/utils";
 import { assetClassOf } from "@/lib/format";
+import { useT } from "@/lib/i18n/provider";
 
 const SEARCH = gql`
   query CommandSearchSymbols($query: String!, $limit: Int!) {
@@ -42,13 +43,15 @@ type Item = {
 };
 
 const PAGES: Item[] = [
-  { id: "p-dash", group: "Ir a", label: "Resumen", href: "/dashboard", icon: LayoutDashboard },
-  { id: "p-port", group: "Ir a", label: "Portafolios", href: "/portfolio", icon: Wallet },
-  { id: "p-exp", group: "Ir a", label: "Mercados", href: "/explorer", icon: Compass },
-  { id: "p-tx", group: "Ir a", label: "Movimientos", href: "/transactions", icon: History },
-  { id: "p-lead", group: "Ir a", label: "Ranking", href: "/leaderboard", icon: Trophy },
-  { id: "p-set", group: "Ir a", label: "Configuración", href: "/settings", icon: Settings },
+  { id: "p-dashboard", group: "Ir a", label: "Resumen", href: "/dashboard", icon: LayoutDashboard },
+  { id: "p-portfolios", group: "Ir a", label: "Portafolios", href: "/portfolio", icon: Wallet },
+  { id: "p-markets", group: "Ir a", label: "Mercados", href: "/explorer", icon: Compass },
+  { id: "p-transactions", group: "Ir a", label: "Movimientos", href: "/transactions", icon: History },
+  { id: "p-ranking", group: "Ir a", label: "Ranking", href: "/leaderboard", icon: Trophy },
+  { id: "p-settings", group: "Ir a", label: "Configuración", href: "/settings", icon: Settings },
 ];
+
+const PAGE_KEYS = { dashboard: 1, portfolios: 1, markets: 1, transactions: 1, ranking: 1, settings: 1 };
 
 export function useCommandPaletteHotkey(setOpen: (fn: (o: boolean) => boolean) => void) {
   useEffect(() => {
@@ -64,6 +67,7 @@ export function useCommandPaletteHotkey(setOpen: (fn: (o: boolean) => boolean) =
 }
 
 export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const t = useT();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
@@ -88,7 +92,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
       id: `a-${a.symbol}`,
       group: "Activos" as const,
       label: a.symbol,
-      hint: `${a.name ?? ""} · ${assetClassOf(a.symbol)}`,
+      hint: `${a.name ?? ""} · ${t.common.assetClass[assetClassOf(a.symbol)]}`,
       href: `/explorer/${encodeURIComponent(a.symbol)}`,
       icon: Search,
     }));
@@ -102,9 +106,9 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
         href: `/portfolio/${p.shareSlug}`,
         icon: Wallet,
       }));
-    const pages = PAGES.filter((p) => !q || p.label.toLowerCase().includes(q));
+    const pages = PAGES.map((p) => ({ ...p, label: t.nav[p.id.replace("p-", "") as keyof typeof PAGE_KEYS] ?? p.label })).filter((p) => !q || p.label.toLowerCase().includes(q));
     return [...(q ? assets : []), ...portfolios, ...pages];
-  }, [query, searchData, portData]);
+  }, [query, searchData, portData, t]);
 
 
   const go = useCallback(
@@ -144,8 +148,8 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
           className="fixed left-1/2 top-[12vh] z-50 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-xl border border-white/10 bg-[var(--ink-1)] shadow-[0_24px_80px_rgba(0,0,0,0.6)]"
           onKeyDown={onKeyDown}
         >
-          <DialogPrimitive.Title className="sr-only">Buscar en Capital Fourge</DialogPrimitive.Title>
-          <DialogPrimitive.Description className="sr-only">Busca activos, portafolios o pantallas y pulsa Enter para abrir.</DialogPrimitive.Description>
+          <DialogPrimitive.Title className="sr-only">{t.palette.title}</DialogPrimitive.Title>
+          <DialogPrimitive.Description className="sr-only">{t.palette.description}</DialogPrimitive.Description>
           <div className="flex items-center gap-3 border-b border-white/10 px-4">
             {loading ? <Loader2 className="h-4 w-4 animate-spin text-slate-500" /> : <Search className="h-4 w-4 text-slate-500" />}
             <input
@@ -155,16 +159,16 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
                 setQuery(e.target.value);
                 setActive(0);
               }}
-              placeholder="Busca un activo (AAPL, BTC…), un portafolio o una pantalla"
+              placeholder={t.palette.placeholder}
               className="h-12 flex-1 bg-transparent text-sm text-white placeholder:text-slate-500 focus:outline-none"
-              aria-label="Buscar"
+              aria-label={t.palette.search}
             />
             <span className="kbd">Esc</span>
           </div>
           <div ref={listRef} className="max-h-[360px] overflow-y-auto p-2 scrollbar-subtle" role="listbox">
             {items.length === 0 && (
               <p className="px-3 py-8 text-center text-sm text-slate-500">
-                {debounced ? `Sin resultados para “${debounced}”` : "Escribe para buscar"}
+                {debounced ? t.palette.noResults(debounced) : t.palette.typeToSearch}
               </p>
             )}
             {items.map((item, i) => {
@@ -173,7 +177,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
               const Icon = item.icon;
               return (
                 <div key={item.id}>
-                  {header && <p className="px-3 pb-1 pt-3 text-[11px] font-medium uppercase tracking-[0.12em] text-slate-500">{header}</p>}
+                  {header && <p className="px-3 pb-1 pt-3 text-[11px] font-medium uppercase tracking-[0.12em] text-slate-500">{t.palette.groups[header] ?? header}</p>}
                   <button
                     type="button"
                     data-index={i}
@@ -198,8 +202,8 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
             })}
           </div>
           <div className="flex items-center gap-4 border-t border-white/10 px-4 py-2 text-[11px] text-slate-500">
-            <span className="flex items-center gap-1"><span className="kbd">↑</span><span className="kbd">↓</span> navegar</span>
-            <span className="flex items-center gap-1"><span className="kbd">↵</span> abrir</span>
+            <span className="flex items-center gap-1"><span className="kbd">↑</span><span className="kbd">↓</span> {t.palette.navigate}</span>
+            <span className="flex items-center gap-1"><span className="kbd">↵</span> {t.palette.open}</span>
           </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

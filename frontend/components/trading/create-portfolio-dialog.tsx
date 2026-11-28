@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { useMutation, gql } from "@apollo/client";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
+import { useT } from "@/lib/i18n/provider";
 
 const CREATE_PORTFOLIO_MUTATION = gql`
   mutation CreatePortfolio($name: String!, $description: String, $isPublic: Boolean) {
@@ -96,6 +97,7 @@ const DASHBOARD_QUERY = gql`
 `;
 
 export function CreatePortfolioDialog() {
+    const CR = useT().create;
     const [open, setOpen] = useState(false);
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");
@@ -111,22 +113,22 @@ export function CreatePortfolioDialog() {
         ],
         awaitRefetchQueries: true,
         onCompleted: () => {
-            toast.success("¡Portafolio inicializado correctamente!");
+            toast.success(CR.created);
             setOpen(false);
             setName("");
             setDescription("");
         },
-        onError: (err) => toast.error(`Fallo en despliegue: ${err.message}`)
+        onError: (err) => toast.error(CR.error(err.message))
     });
 
     const handleCreate = async () => {
         const normalizedName = name.trim();
         if (!normalizedName) {
-            toast.error("El nombre del portafolio es obligatorio.");
+            toast.error(CR.nameRequired);
             return;
         }
         if (normalizedName.includes("/")) {
-            toast.error("El nombre del portafolio no puede contener /.");
+            toast.error(CR.noSlash);
             return;
         }
         await createPortfolio({
@@ -138,29 +140,29 @@ export function CreatePortfolioDialog() {
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 <Button className="bg-[var(--brand)] text-[var(--brand-ink)] hover:brightness-110 font-semibold gap-2 rounded-lg h-9">
-                    <Plus className="h-4 w-4" /> Nuevo portafolio
+                    <Plus className="h-4 w-4" /> {CR.trigger}
                 </Button>
             </DialogTrigger>
             <DialogContent className="glass border-none text-white sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle className="text-lg font-semibold tracking-tight">
-                        Crear Portafolio
+                        {CR.title}
                     </DialogTitle>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
                     <div className="space-y-2">
-                        <label className="text-xs uppercase tracking-[0.1em] text-slate-500 font-bold">Nombre del Portafolio</label>
+                        <label className="text-xs uppercase tracking-[0.1em] text-slate-500 font-bold">{CR.name}</label>
                         <Input
-                            placeholder="Ej: Crecimiento_Agresivo_H1"
+                            placeholder={CR.namePlaceholder}
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             className="bg-black/40 border-white/10 text-white placeholder:text-slate-700 rounded-xl"
                         />
                     </div>
                     <div className="space-y-2">
-                        <label className="text-xs uppercase tracking-[0.1em] text-slate-500 font-bold">Descripción (Opcional)</label>
+                        <label className="text-xs uppercase tracking-[0.1em] text-slate-500 font-bold">{CR.description}</label>
                         <Input
-                            placeholder="Detalles sobre la estrategia de inversión..."
+                            placeholder={CR.descriptionPlaceholder}
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
                             className="bg-black/40 border-white/10 text-white placeholder:text-slate-700 rounded-xl"
@@ -175,7 +177,7 @@ export function CreatePortfolioDialog() {
                             className="h-4 w-4 rounded border-white/20 bg-black/40 text-emerald-300 focus:ring-emerald-300"
                         />
                         <label htmlFor="isPublic" className="text-sm text-slate-300 cursor-pointer">
-                            Hacer portafolio público (visible en leaderboard)
+                            {CR.makePublic}
                         </label>
                     </div>
                 </div>
@@ -185,7 +187,7 @@ export function CreatePortfolioDialog() {
                         disabled={loading}
                         className="w-full bg-[var(--brand)] text-[var(--brand-ink)] hover:brightness-110 font-semibold h-12 rounded-xl"
                     >
-                        {loading ? "INICIALIZANDO..." : "DESPLEGAR ESTRATEGIA"}
+                        {loading ? CR.creating : CR.create}
                     </Button>
                 </DialogFooter>
             </DialogContent>

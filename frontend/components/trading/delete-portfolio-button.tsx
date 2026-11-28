@@ -4,6 +4,7 @@ import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMutation, gql } from "@apollo/client";
 import { toast } from "sonner";
+import { useT } from "@/lib/i18n/provider";
 
 const DELETE_PORTFOLIO_MUTATION = gql`
   mutation DeletePortfolio($id: ID!) {
@@ -90,6 +91,7 @@ const DASHBOARD_QUERY = gql`
 `;
 
 export function DeletePortfolioButton({ id }: { id: string }) {
+    const DL = useT().del;
     const [deletePortfolio, { loading }] = useMutation(DELETE_PORTFOLIO_MUTATION, {
         refetchQueries: [
           { query: ME_QUERY },
@@ -100,9 +102,9 @@ export function DeletePortfolioButton({ id }: { id: string }) {
         ],
         awaitRefetchQueries: true,
         onCompleted: () => {
-            toast.success("Estrategia desmantelada correctamente.");
+            toast.success(DL.done);
         },
-        onError: (err) => toast.error(`Error al eliminar: ${err.message}`)
+        onError: (err) => toast.error(DL.error(err.message))
     });
 
     const handleDelete = async (e: React.MouseEvent) => {
@@ -110,13 +112,7 @@ export function DeletePortfolioButton({ id }: { id: string }) {
         e.stopPropagation();
 
         const confirmMessage = 
-            "⚠️ ATENCIÓN: Al desmantelar esta estrategia ocurrirá lo siguiente:\n\n" +
-            "1. Se venderán TODOS los activos del portafolio al precio actual (o precio promedio de compra si no hay precio actual)\n" +
-            "2. Se cancelarán TODAS las órdenes límite pendientes (BUY_LIMIT), liberando el saldo bloqueado\n" +
-            "3. El saldo resultante se devolverá a tu balance global (cashBalance)\n" +
-            "4. Se registrarán las transacciones de venta en el historial\n" +
-            "5. La estrategia y todos sus datos se eliminarán PERMANENTEMENTE\n\n" +
-            "¿Estás seguro de que deseas continuar?";
+            DL.confirm;
 
         if (!confirm(confirmMessage)) return;
 

@@ -16,6 +16,8 @@ import { FundamentalPricePoint } from '@/lib/types/fundamental-price-point';
 import { useIndicators } from '@/app/(dashboard)/explorer/[symbol]/components/useIndicators';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { toast } from 'sonner';
+import { useT } from "@/lib/i18n/provider";
+import { formatDate } from "@/lib/format";
 
 interface Position {
   symbol: string;
@@ -217,13 +219,15 @@ function LimitOrdersDialog({ symbol, orders, open, onOpenChange }: {
   open: boolean; 
   onOpenChange: (open: boolean) => void; 
 }) {
+  const t = useT();
+  const AS = t.asset;
   const [cancelOrder] = useMutation(CANCEL_ORDER_MUTATION, {
     refetchQueries: [{ query: PENDING_LIMIT_ORDERS_QUERY }],
     awaitRefetchQueries: true,
     onCompleted: () => {
-      toast.success("Orden cancelada");
+      toast.success(t.orders.cancelled);
     },
-    onError: (err) => toast.error(`Error al cancelar: ${err.message}`)
+    onError: (err) => toast.error(AS.cancelError(err.message))
   });
 
   const symbolOrders = orders.filter(o => o.symbol === symbol && o.status === 'PENDING');
@@ -234,19 +238,19 @@ function LimitOrdersDialog({ symbol, orders, open, onOpenChange }: {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <Badge variant="default" className="bg-amber-500/20 text-amber-400 border-amber-500/30 cursor-pointer">
-          {symbolOrders.length} orden{symbolOrders.length !== 1 ? 'es' : ''} límite pendiente{symbolOrders.length !== 1 ? 's' : ''}
+          {AS.pendingCount(symbolOrders.length)}
         </Badge>
       </DialogTrigger>
       <DialogContent className="glass border-none text-white sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-lg font-semibold tracking-tight flex items-center gap-2">
             <AlertCircle className="text-amber-400" size={20} />
-            Órdenes Límite Pendientes
+            {AS.pendingTitle}
           </DialogTitle>
         </DialogHeader>
         <div className="py-6 space-y-4">
           <p className="text-sm text-slate-300">
-            Tienes {symbolOrders.length} orden{symbolOrders.length !== 1 ? 'es' : ''} límite pendiente{symbolOrders.length !== 1 ? 's' : ''} para {symbol}:
+            {AS.pendingIntro(symbolOrders.length, symbol)}
           </p>
           <div className="space-y-3">
             {symbolOrders.map((order) => (
@@ -254,7 +258,7 @@ function LimitOrdersDialog({ symbol, orders, open, onOpenChange }: {
                 <div className="flex justify-between items-start mb-2">
                   <div>
                     <span className={`text-xs font-bold px-2 py-1 rounded ${order.type === "BUY_LIMIT" ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"}`}>
-                      {order.type === "BUY_LIMIT" ? "COMPRA" : "VENTA"}
+                      {order.type === "BUY_LIMIT" ? t.orders.buy : t.orders.sell}
                     </span>
                     <span className="ml-2 font-bold">{order.symbol}</span>
                   </div>
@@ -262,24 +266,24 @@ function LimitOrdersDialog({ symbol, orders, open, onOpenChange }: {
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-sm">
                   <div>
-                    <span className="text-slate-500">Precio objetivo:</span>
+                    <span className="text-slate-500">{t.orders.target}</span>
                     <span className="ml-2">{formatCurrency(order.targetPrice)}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500">Cantidad:</span>
+                    <span className="text-slate-500">{t.orders.quantity}</span>
                     <span className="ml-2">{order.quantity}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500">Portafolio:</span>
+                    <span className="text-slate-500">{AS.portfolio}</span>
                     <span className="ml-2 font-medium">{order.portfolioName || 'Desconocido'}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500">Creada:</span>
-                    <span className="ml-2">{new Date(order.createdAt).toLocaleDateString()}</span>
+                    <span className="text-slate-500">{t.orders.created}</span>
+                    <span className="ml-2">{formatDate(order.createdAt, { day: "2-digit", month: "short", year: "numeric" })}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500">Expira:</span>
-                    <span className="ml-2">{order.expiresAt ? new Date(order.expiresAt).toLocaleDateString() : 'Nunca'}</span>
+                    <span className="text-slate-500">{t.orders.expires}</span>
+                    <span className="ml-2">{order.expiresAt ? formatDate(order.expiresAt, { day: "2-digit", month: "short", year: "numeric" }) : t.orders.never}</span>
                   </div>
                 </div>
                 <Button
@@ -288,7 +292,7 @@ function LimitOrdersDialog({ symbol, orders, open, onOpenChange }: {
                   className="mt-3 w-full border-red-500/50 text-red-400 hover:bg-red-500/10"
                   size="sm"
                 >
-                  Cancelar Orden
+                  {t.orders.cancel}
                 </Button>
               </div>
             ))}
@@ -300,6 +304,8 @@ function LimitOrdersDialog({ symbol, orders, open, onOpenChange }: {
 }
 
 export default function AssetDetailPage() {
+  const t = useT();
+  const AS = t.asset;
   const { symbol } = useParams<{ symbol: string }>();
   const [showIndicators, setShowIndicators] = useState<boolean>(false);
   const [activeIndicators, setActiveIndicators] = useState<string[]>([]);
@@ -404,7 +410,7 @@ export default function AssetDetailPage() {
   useIndicators({ priceHistory: priceHistory as FundamentalPricePoint[], activeIndicators });
 
   if (loading && !data) {
-    return <div className="flex min-h-[60vh] items-center justify-center text-slate-400">Cargando activo...</div>;
+    return <div className="flex min-h-[60vh] items-center justify-center text-slate-400">{AS.loading}</div>;
   }
 
   if (error) {
@@ -418,7 +424,7 @@ export default function AssetDetailPage() {
   }
 
   if (!asset) {
-    return <div className="flex min-h-[60vh] items-center justify-center text-slate-400">Activo no encontrado.</div>;
+    return <div className="flex min-h-[60vh] items-center justify-center text-slate-400">{AS.notFound}</div>;
   }
 
   const latestPrice = asset?.price
@@ -445,7 +451,7 @@ export default function AssetDetailPage() {
       <div className="flex items-center justify-between p-6 border-b border-white/10">
         <Button variant="outline" onClick={() => { window.history.back(); }}>
           <ArrowLeft className="h-4 w-4 mr-2" />
-          Volver al explorador
+          {AS.back}
         </Button>
         <div className="flex items-center gap-4">
           <TradeDialog
@@ -454,7 +460,7 @@ export default function AssetDetailPage() {
             portfolioPositions={portfolioPositions}
             initialSymbol={symbol}
           >
-            <Button variant="default" className="text-sm px-4 py-2">Comprar</Button>
+            <Button variant="default" className="text-sm px-4 py-2">{AS.buy}</Button>
           </TradeDialog>
           <TradeDialog
             portfolios={portfolios}
@@ -462,7 +468,7 @@ export default function AssetDetailPage() {
             portfolioPositions={portfolioPositions}
             initialSymbol={symbol}
           >
-            <Button variant="destructive" className="text-sm px-4 py-2">Vender</Button>
+            <Button variant="destructive" className="text-sm px-4 py-2">{AS.sell}</Button>
           </TradeDialog>
         </div>
       </div>
@@ -479,24 +485,24 @@ export default function AssetDetailPage() {
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
             <div className="flex flex-col items-center p-4 bg-white/[0.03] rounded-xl">
-              <p className="text-xs uppercase tracking-[0.1em] text-slate-400">Precio actual</p>
+              <p className="text-xs uppercase tracking-[0.1em] text-slate-400">{AS.price}</p>
               <p className="mt-1 text-xl font-semibold text-white">{latestPrice}</p>
             </div>
 
             <div className="flex flex-col items-center p-4 bg-white/[0.03] rounded-xl">
-              <p className="text-xs uppercase tracking-[0.1em] text-slate-400">Cambio 24h</p>
+              <p className="text-xs uppercase tracking-[0.1em] text-slate-400">{AS.change}</p>
               <p className="mt-1 text-lg font-semibold {asset?.change24h !== undefined && asset.change24h !== null ? (asset.change24h >= 0 ? 'text-green-400' : 'text-rose-400') : (latestDailyPoint && previousDailyPoint && latestDailyPoint.close > previousDailyPoint.close ? 'text-green-400' : 'text-rose-400')}">
                 {change24h}
               </p>
             </div>
 
             <div className="flex flex-col items-center p-4 bg-white/[0.03] rounded-xl">
-              <p className="text-xs uppercase tracking-[0.1em] text-slate-400">Volumen 24h</p>
+              <p className="text-xs uppercase tracking-[0.1em] text-slate-400">{AS.volume}</p>
               <p className="mt-1 text-lg font-semibold text-white">{volume24h}</p>
             </div>
 
             <div className="flex flex-col items-center p-4 bg-white/[0.03] rounded-xl">
-              <p className="text-xs uppercase tracking-[0.1em] text-slate-400">Market Cap</p>
+              <p className="text-xs uppercase tracking-[0.1em] text-slate-400">{AS.cap}</p>
               <p className="mt-1 text-lg font-semibold text-white">{marketCap}</p>
             </div>
           </div>
@@ -506,7 +512,7 @@ export default function AssetDetailPage() {
             {hasPosition && (
               <Link href={`/portfolio/${positionDetails[0].portfolioShareSlug}`} className="inline-block">
                 <Badge variant="default" className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30 cursor-pointer hover:bg-emerald-500/30 transition">
-                  {positionDetails.map(d => `${d.quantity} ${symbol} en ${d.portfolioName}`).join(', ')}
+                  {positionDetails.map(d => AS.positionIn(String(d.quantity), symbol, d.portfolioName)).join(', ')}
                 </Badge>
               </Link>
             )}
@@ -520,7 +526,7 @@ export default function AssetDetailPage() {
             )}
             {!hasPosition && !hasLimitOrders && (
               <Badge variant="outline" className="border-slate-500/30 text-slate-400">
-                Sin posición ni órdenes pendientes
+                {AS.nothing}
               </Badge>
             )}
           </div>
@@ -534,7 +540,7 @@ export default function AssetDetailPage() {
               className="flex items-center gap-2"
             >
               <IndicatorIcon className="h-4 w-4" />
-              Indicadores técnicos ({activeIndicators.length})
+              {AS.indicators(activeIndicators.length)}
             </Button>
             <Button
               variant={showFundamental ? 'default' : 'outline'}
@@ -542,7 +548,7 @@ export default function AssetDetailPage() {
               className="flex items-center gap-2"
             >
               <FundamentalIcon className="h-4 w-4" />
-              Fundamentales ({activeFundamentals.length})
+              {AS.fundamentals(activeFundamentals.length)}
             </Button>
           </div>
 
@@ -567,7 +573,7 @@ export default function AssetDetailPage() {
           )}
 
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-white">Información del activo</h3>
+            <h3 className="text-lg font-semibold text-white">{AS.info}</h3>
             {asset.description && (
               <div className="prose prose-invert max-w-none">
                 <p>{asset.description}</p>
@@ -584,7 +590,7 @@ export default function AssetDetailPage() {
                               // Format based on metric type
                               let displayValue: string;
                               if (!isAvailable) {
-                                displayValue = 'Información no disponible';
+                                displayValue = AS.noData;
                               } else if (['profitMargins', 'operatingMargins', 'returnOnEquity', 'returnOnAssets', 'dividendYield'].includes(metricId)) {
                                 displayValue = `${(metric * 100).toFixed(2)}%`;
                               } else if (['marketCap', 'freeCashFlow', 'revenue'].includes(metricId)) {
@@ -628,7 +634,7 @@ export default function AssetDetailPage() {
                           </div>
                         )}
                         {latestFundamental && activeFundamentals.length === 0 && (
-                          <p className="text-slate-400 text-sm">Selecciona métricas en &ldquo;Fundamentales&rdquo; para verlas aquí</p>
+                          <p className="text-slate-400 text-sm">{AS.pickFundamentals}</p>
                         )}
           </div>
         </div>

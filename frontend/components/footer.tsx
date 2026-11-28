@@ -6,29 +6,30 @@ import { ArrowUpRight, Github, Instagram, Linkedin, Mail, MapPin, Twitter } from
 
 import { Logo } from "@/components/brand/logo";
 import { ByFourge } from "@/components/brand/by-fourge";
+import { useT } from "@/lib/i18n/provider";
 
 // Rutas de la aplicación (área privada): ahí el pie de marketing estorba.
 const APP_ROUTES = ["/dashboard", "/portfolio", "/explorer", "/transactions", "/settings", "/admin", "/leaderboard"];
 
 const COLUMNS = [
   {
-    title: "Producto",
+    title: "product",
     links: [
-      { href: "/#como-funciona", label: "Cómo funciona" },
-      { href: "/#mercados", label: "Mercados" },
-      { href: "/public-portfolios", label: "Ranking público" },
-      { href: "/register", label: "Crear cuenta" },
+      { href: "/#como-funciona", key: "howItWorks" },
+      { href: "/#mercados", key: "markets" },
+      { href: "/public-portfolios", key: "ranking" },
+      { href: "/register", key: "register" },
     ],
   },
   {
-    title: "Empresa",
+    title: "company",
     links: [
-      { href: "/about", label: "Sobre nosotros" },
-      { href: "/terms", label: "Términos" },
-      { href: "/privacy", label: "Privacidad" },
+      { href: "/about", key: "about" },
+      { href: "/terms", key: "terms" },
+      { href: "/privacy", key: "privacy" },
     ],
   },
-];
+] as const;
 
 const SOCIAL = [
   { Icon: Twitter, href: "#", label: "Twitter" },
@@ -39,6 +40,7 @@ const SOCIAL = [
 ];
 
 export function Footer() {
+  const t = useT();
   const pathname = usePathname() ?? "";
   if (APP_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`))) return null;
 
@@ -51,12 +53,12 @@ export function Footer() {
       <div className="relative mx-auto max-w-6xl px-5 pt-16 sm:px-8">
         <div className="grid gap-12 md:grid-cols-[1.4fr_1fr_1fr_1.1fr]">
           <div>
-            <Link href="/" className="inline-flex flex-col items-start gap-2.5" aria-label="Capital Fourge, inicio">
+            <Link href="/" className="inline-flex flex-col items-start gap-2.5" aria-label={t.nav.home}>
               <Logo size="lg" />
               <ByFourge size={11} />
             </Link>
             <p className="mt-5 max-w-xs text-sm leading-relaxed text-slate-400">
-              La plataforma para aprender a invertir y poner a prueba tus habilidades con dinero ficticio y precios reales.
+              {t.footer.tagline}
             </p>
             <div className="mt-6 flex gap-2">
               {SOCIAL.map(({ Icon, href, label }) => (
@@ -74,12 +76,12 @@ export function Footer() {
 
           {COLUMNS.map((col) => (
             <div key={col.title}>
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">{col.title}</p>
+              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">{t.footer[col.title]}</p>
               <ul className="mt-5 space-y-3 text-sm">
                 {col.links.map((l) => (
                   <li key={l.href}>
                     <Link href={l.href} className="group inline-flex items-center gap-1 text-slate-300 transition-colors hover:text-white">
-                      {l.label}
+                      {t.footer.links[l.key]}
                       <ArrowUpRight className="h-3 w-3 -translate-x-1 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100" />
                     </Link>
                   </li>
@@ -89,23 +91,23 @@ export function Footer() {
           ))}
 
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">Estado</p>
+            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">{t.footer.status}</p>
             <ul className="mt-5 space-y-3 text-sm text-slate-300">
               <li className="flex items-center gap-2.5">
-                <span className="status-dot-live" /> Cripto en vivo 24/7
+                <span className="status-dot-live" /> {t.footer.cryptoLive}
               </li>
               <li className="flex items-center gap-2.5">
-                <span className="inline-block h-2 w-2 rounded-full bg-[var(--brand)]" /> Precios de Yahoo Finance
+                <span className="inline-block h-2 w-2 rounded-full bg-[var(--brand)]" /> {t.footer.yahoo}
               </li>
               <li className="flex items-center gap-2.5 text-slate-400">
-                <MapPin className="h-3.5 w-3.5" /> Barranquilla, Colombia
+                <MapPin className="h-3.5 w-3.5" /> {t.footer.location}
               </li>
             </ul>
           </div>
         </div>
 
         <div className="mt-14 flex flex-col items-center justify-between gap-3 border-t border-white/[0.07] py-6 text-xs text-slate-500 sm:flex-row">
-          <p>© {new Date().getFullYear()} Capital Fourge. Todos los derechos reservados.</p>
+          <p>© {new Date().getFullYear()} Capital Fourge. {t.footer.rights}</p>
           <p className="font-mono uppercase tracking-[0.14em]">Where financial knowledge takes shape</p>
         </div>
       </div>

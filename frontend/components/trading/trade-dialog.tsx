@@ -9,6 +9,8 @@ import { SymbolAutocomplete } from "@/components/trading/symbol-autocomplete";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { useT } from "@/lib/i18n/provider";
+import { formatPrice, formatUSD } from "@/lib/format";
 
 const BUY_ASSET_MUTATION = gql`
   mutation BuyAsset($portfolioId: ID!, $symbol: String!, $quantity: Float!, $price: Float!) {
@@ -210,6 +212,8 @@ export function TradeDialog({
   onClose,
   onOpenChange,
 }: TradeDialogProps) {
+  const tt = useT();
+  const TR = tt.trade;
   const [internalOpen, setInternalOpen] = useState(false);
   // Lazy initializers - avoid setState in effects
   const [type, setType] = useState<"buy" | "sell">(defaultType);
@@ -295,8 +299,8 @@ export function TradeDialog({
       "GetDashboardData", "GetPortfolioDetail", "GetPortfolios", "GetTransactions", "GetPendingLimitOrders",
     ],
     awaitRefetchQueries: true,
-    onCompleted: () => handleCompleted("Compra ejecutada con exito"),
-    onError: handleError("Error en compra"),
+    onCompleted: () => handleCompleted(TR.buyDone),
+    onError: handleError(TR.buyError),
   });
 
   const [sellAsset, { loading: sellLoading }] = useMutation(SELL_ASSET_MUTATION, {
@@ -308,8 +312,8 @@ export function TradeDialog({
       "GetDashboardData", "GetPortfolioDetail", "GetPortfolios", "GetTransactions", "GetPendingLimitOrders",
     ],
     awaitRefetchQueries: true,
-    onCompleted: () => handleCompleted("Venta ejecutada con exito"),
-    onError: handleError("Error en venta"),
+    onCompleted: () => handleCompleted(TR.sellDone),
+    onError: handleError(TR.sellError),
   });
 
   const [buyAssetByUSD, { loading: buyUSDLoading }] = useMutation(BUY_ASSET_BY_USD_MUTATION, {
@@ -321,8 +325,8 @@ export function TradeDialog({
       "GetDashboardData", "GetPortfolioDetail", "GetPortfolios", "GetTransactions", "GetPendingLimitOrders",
     ],
     awaitRefetchQueries: true,
-    onCompleted: () => handleCompleted("Compra ejecutada con exito"),
-    onError: handleError("Error en compra"),
+    onCompleted: () => handleCompleted(TR.buyDone),
+    onError: handleError(TR.buyError),
   });
 
   const [sellAssetByUSD, { loading: sellUSDLoading }] = useMutation(SELL_ASSET_BY_USD_MUTATION, {
@@ -334,8 +338,8 @@ export function TradeDialog({
       "GetDashboardData", "GetPortfolioDetail", "GetPortfolios", "GetTransactions", "GetPendingLimitOrders",
     ],
     awaitRefetchQueries: true,
-    onCompleted: () => handleCompleted("Venta ejecutada con exito"),
-    onError: handleError("Error en venta"),
+    onCompleted: () => handleCompleted(TR.sellDone),
+    onError: handleError(TR.sellError),
   });
 
   const [createLimitOrder, { loading: limitOrderLoading }] = useMutation(CREATE_LIMIT_ORDER_MUTATION, {
@@ -347,8 +351,8 @@ export function TradeDialog({
       "GetDashboardData", "GetPortfolioDetail", "GetPortfolios", "GetTransactions", "GetPendingLimitOrders",
     ],
     awaitRefetchQueries: true,
-    onCompleted: () => handleCompleted("Orden limite creada con exito"),
-    onError: handleError("Error creando orden"),
+    onCompleted: () => handleCompleted(TR.limitDone),
+    onError: handleError(TR.limitError),
   });
 
   const loading = buyLoading || sellLoading || buyUSDLoading || sellUSDLoading || limitOrderLoading;
@@ -363,13 +367,13 @@ export function TradeDialog({
 
   const handleTrade = async () => {
     if (!portfolioId || !symbol || !effectivePrice) {
-      toast.error("Por favor, completa todos los campos.");
+      toast.error(TR.fillAll);
       return;
     }
 
     const parsedPrice = parseFloat(effectivePrice);
     if (Number.isNaN(parsedPrice) || parsedPrice <= 0) {
-      toast.error("El precio no es valido.");
+      toast.error(TR.invalidPrice);
       return;
     }
 
@@ -381,13 +385,13 @@ export function TradeDialog({
 
     if (tradingMode === "quantity") {
       if (!quantity || parseFloat(quantity) <= 0) {
-        toast.error("Ingresa una cantidad valida.");
+        toast.error(TR.invalidQty);
         return;
       }
       variables.quantity = parseFloat(quantity);
     } else {
       if (!usdAmount || parseFloat(usdAmount) <= 0) {
-        toast.error("Ingresa un monto USD valido.");
+        toast.error(TR.invalidUsd);
         return;
       }
       variables.usdAmount = parseFloat(usdAmount);
@@ -397,11 +401,11 @@ export function TradeDialog({
       // Validate limit order price vs current market price
       if (currentMarketPrice) {
         if (type === "buy" && parsedPrice > currentMarketPrice) {
-          toast.error(`BUY_LIMIT: El precio objetivo (${parsedPrice}) no puede ser mayor al precio actual (${currentMarketPrice}). Use una orden de mercado o un precio menor/igual.`);
+          toast.error(TR.buyLimitTooHigh(formatPrice(parsedPrice), formatPrice(currentMarketPrice)));
           return;
         }
         if (type === "sell" && parsedPrice < currentMarketPrice) {
-          toast.error(`SELL_LIMIT: El precio objetivo (${parsedPrice}) no puede ser menor al precio actual (${currentMarketPrice}). Use una orden de mercado o un precio mayor/igual.`);
+          toast.error(TR.sellLimitTooLow(formatPrice(parsedPrice), formatPrice(currentMarketPrice)));
           return;
         }
       }
@@ -431,11 +435,11 @@ export function TradeDialog({
   const actionLabel =
     orderType === "limit"
       ? type === "buy"
-        ? "Crear compra limite"
-        : "Crear venta limite"
+        ? TR.createLimitBuy
+        : TR.createLimitSell
       : type === "buy"
-        ? "Comprar ahora"
-        : "Vender ahora";
+        ? TR.buyNow
+        : TR.sellNow;
 
   return (
     <Dialog open={dialogOpen} onOpenChange={setDialogState}>
@@ -449,14 +453,14 @@ export function TradeDialog({
             }
           >
             {defaultType === "buy" ? <ShoppingCart className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
-            {defaultType === "buy" ? "COMPRAR" : "VENDER"}
+            {defaultType === "buy" ? TR.triggerBuy : TR.triggerSell}
           </Button>
         )}
       </DialogTrigger>
 
       <DialogContent className="glass border-none text-white sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle className="text-lg font-semibold tracking-tight">Nueva operación</DialogTitle>
+          <DialogTitle className="text-lg font-semibold tracking-tight">{TR.title}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-5">
@@ -470,7 +474,7 @@ export function TradeDialog({
                   : "rounded-xl bg-white/5 px-4 py-2 text-sm font-semibold text-slate-400 hover:text-white"
               }
             >
-              Compra
+              {TR.buy}
             </button>
             <button
               type="button"
@@ -481,13 +485,13 @@ export function TradeDialog({
                   : "rounded-xl bg-white/5 px-4 py-2 text-sm font-semibold text-slate-400 hover:text-white"
               }
             >
-              Venta
+              {TR.sell}
             </button>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <label className="text-xs uppercase tracking-[0.1em] text-slate-500">Portafolio</label>
+              <label className="text-xs uppercase tracking-[0.1em] text-slate-500">{TR.portfolio}</label>
               <select
                 value={portfolioId}
                 onChange={(event) => setPortfolioId(event.target.value)}
@@ -502,12 +506,12 @@ export function TradeDialog({
               {/* Show available cash for selected portfolio */}
               <p className="text-[11px] text-slate-500 flex items-center gap-1">
                 <Wallet className="h-3 w-3" />
-                Caja disponible en este portafolio: ${portfolios.find(p => p.id === portfolioId)?.allocatedCash?.toFixed(2) ?? '0.00'}
+                {TR.cashInPortfolio(formatUSD(portfolios.find(p => p.id === portfolioId)?.allocatedCash ?? 0))}
               </p>
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs uppercase tracking-[0.1em] text-slate-500">Tipo de orden</label>
+              <label className="text-xs uppercase tracking-[0.1em] text-slate-500">{TR.orderType}</label>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -518,7 +522,7 @@ export function TradeDialog({
                       : "rounded-xl bg-white/5 px-3 py-2 text-sm font-medium text-slate-400"
                   }
                 >
-                  Mercado
+                  {TR.market}
                 </button>
                 <button
                   type="button"
@@ -529,21 +533,21 @@ export function TradeDialog({
                       : "rounded-xl bg-white/5 px-3 py-2 text-sm font-medium text-slate-400"
                   }
                 >
-                  Limite
+                  {TR.limit}
                 </button>
               </div>
             </div>
           </div>
 
           <div className="space-y-2">
-            <label className="text-xs uppercase tracking-[0.1em] text-slate-500">Simbolo</label>
+            <label className="text-xs uppercase tracking-[0.1em] text-slate-500">{TR.symbol}</label>
             {type === "sell" && currentPortfolioPositions.length > 0 ? (
               <select
                 value={symbol}
                 onChange={(event) => handleSymbolChange(event.target.value)}
                 className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none"
               >
-                <option value="">Seleccionar activo...</option>
+                <option value="">{TR.selectAsset}</option>
                 {currentPortfolioPositions.map((position) => (
                   <option key={position.symbol} value={position.symbol}>
                     {position.symbol} ({formatQuantity(position.quantity)} disponibles)
@@ -559,13 +563,13 @@ export function TradeDialog({
               />
             )}
             {type === "sell" && currentPortfolioPositions.length === 0 && (
-              <p className="text-[11px] text-orange-300">Este portafolio no tiene activos disponibles para vender.</p>
+              <p className="text-[11px] text-orange-300">{TR.noAssetsToSell}</p>
             )}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <label className="text-xs uppercase tracking-[0.1em] text-slate-500">Modo</label>
+              <label className="text-xs uppercase tracking-[0.1em] text-slate-500">{TR.mode}</label>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -576,7 +580,7 @@ export function TradeDialog({
                       : "rounded-xl bg-white/5 px-3 py-2 text-sm font-medium text-slate-400"
                   }
                 >
-                  Cantidad
+                  {TR.quantity}
                 </button>
                 <button
                   type="button"
@@ -594,7 +598,7 @@ export function TradeDialog({
 
             <div className="space-y-2">
               <label className="text-xs uppercase tracking-[0.1em] text-slate-500">
-                {tradingMode === "quantity" ? "Cantidad" : "Monto USD"}
+                {tradingMode === "quantity" ? TR.quantity : TR.usdAmount}
               </label>
               <Input
                 type="number"
@@ -608,8 +612,8 @@ export function TradeDialog({
               {effectivePrice && (quantity || usdAmount) && (
                 <p className="text-[11px] text-slate-500">
                   {tradingMode === "quantity"
-                    ? `Valor estimado: $${calculatedUSD}`
-                    : `Cantidad estimada: ${calculatedQuantity}`}
+                    ? TR.estValue(formatUSD(Number(calculatedUSD) || 0))
+                    : TR.estQty(calculatedQuantity)}
                 </p>
               )}
             </div>
@@ -617,20 +621,20 @@ export function TradeDialog({
 
           <div className="space-y-2">
             <label className="text-xs uppercase tracking-[0.1em] text-slate-500">
-              {orderType === "market" ? "Precio de mercado" : "Precio objetivo"}
+              {orderType === "market" ? TR.marketPrice : TR.targetPrice}
             </label>
             <Input
               type="number"
               value={effectivePrice}
               onChange={(event) => setPrice(event.target.value)}
               disabled={orderType === "market"}
-              placeholder={orderType === "market" ? "Cargando precio..." : "0.00"}
+              placeholder={orderType === "market" ? TR.loadingPrice : "0.00"}
               className="border-white/10 bg-black/40 text-white disabled:opacity-70"
             />
             {orderType === "limit" && (
               <div className="space-y-2">
                 <label className="text-xs uppercase tracking-[0.1em] text-slate-500">
-                  Fecha de expiración (opcional)
+                  {TR.expiration}
                 </label>
                 <div className="flex items-center gap-3">
                   <label className="flex items-center gap-2 cursor-pointer">
@@ -643,7 +647,7 @@ export function TradeDialog({
                       }}
                       className="rounded border-white/20 bg-black/40 text-emerald-400 focus:ring-emerald-400"
                     />
-                    <span className="text-sm text-slate-300">Establecer fecha de expiración</span>
+                    <span className="text-sm text-slate-300">{TR.setExpiration}</span>
                   </label>
                 </div>
                 {hasExpiration && (
@@ -655,13 +659,13 @@ export function TradeDialog({
                   />
                 )}
                 <p className="text-[11px] text-slate-500">
-                  {hasExpiration ? "La orden expirará en la fecha indicada." : "Sin fecha = la orden nunca expira."}
+                  {hasExpiration ? TR.expiresOn : TR.neverExpires}
                 </p>
               </div>
             )}
             {orderType === "market" && (
               <p className="text-[11px] text-slate-500">
-                {priceLoading && symbol ? "Consultando ultimo precio..." : priceData?.asset?.price ? `Ultimo precio: $${priceData.asset.price.toLocaleString()}` : "Selecciona un simbolo para cargar el precio."}
+                {priceLoading && symbol ? TR.fetchingPrice : priceData?.asset?.price ? TR.lastPrice(formatPrice(priceData.asset.price)) : TR.selectSymbol}
               </p>
             )}
           </div>

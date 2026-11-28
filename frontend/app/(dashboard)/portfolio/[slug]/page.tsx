@@ -22,9 +22,11 @@ import {
   formatQty,
   formatSignedUSD,
   formatUSD,
+  formatDateTime,
   trendClass,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/provider";
 
 const PORTFOLIO_DETAIL_QUERY = gql`
   query GetPortfolioDetail($slug: String!) {
@@ -113,16 +115,19 @@ interface Portfolio {
   transactions: Transaction[];
 }
 
-const TX_META: Record<string, { label: string; tone: string }> = {
-  BUY: { label: "Compra", tone: "text-gain bg-gain-soft" },
-  SELL: { label: "Venta", tone: "text-loss bg-loss-soft" },
-  DEPOSIT: { label: "Asignación", tone: "text-sky-300 bg-sky-400/10" },
-  WITHDRAWAL: { label: "Retiro", tone: "text-amber-300 bg-amber-300/10" },
+const TX_TONE: Record<string, string> = {
+  BUY: "text-gain bg-gain-soft",
+  SELL: "text-loss bg-loss-soft",
+  DEPOSIT: "text-sky-300 bg-sky-400/10",
+  WITHDRAWAL: "text-amber-300 bg-amber-300/10",
 };
 
 const btnSecondary = "h-9 gap-2 rounded-lg border border-white/10 bg-[var(--ink-2)] text-slate-200 hover:bg-[var(--ink-3)]";
 
 export default function PortfolioDetailPage() {
+  const t = useT();
+  const D = t.detail;
+  const tCommon = t.common;
   const { slug } = useParams();
   const [ordersDialogOpen, setOrdersDialogOpen] = useState(false);
   const [selectedPosition, setSelectedPosition] = useState<Position | null>(null);
@@ -177,10 +182,10 @@ export default function PortfolioDetailPage() {
   if (error || !portfolio) {
     return (
       <div className="panel border-rose-400/20 p-8">
-        <h2 className="text-lg font-semibold text-rose-200">No fue posible cargar el portafolio</h2>
-        <p className="mt-2 text-sm text-rose-100/70">{error?.message || "El portafolio no existe o no tienes permisos para verlo."}</p>
+        <h2 className="text-lg font-semibold text-rose-200">{D.loadError}</h2>
+        <p className="mt-2 text-sm text-rose-100/70">{error?.message || D.notFound}</p>
         <Link href="/portfolio" className="mt-4 inline-flex items-center gap-1 text-sm text-slate-300 hover:text-white">
-          <ArrowLeft className="h-4 w-4" /> Volver a portafolios
+          <ArrowLeft className="h-4 w-4" /> {D.backToList}
         </Link>
       </div>
     );
@@ -206,40 +211,40 @@ export default function PortfolioDetailPage() {
     const url = `${window.location.origin}/share/${portfolio.shareSlug}`;
     try {
       await navigator.clipboard.writeText(url);
-      toast.success("Enlace copiado al portapapeles");
+      toast.success(D.linkCopied);
     } catch {
-      toast.message("Copia este enlace", { description: url });
+      toast.message(D.copyThis, { description: url });
     }
   };
 
   const onToggle = async () => {
     try {
       await toggleVisibility({ variables: { portfolioId: portfolio.id, isPublic: !portfolio.isPublic } });
-      toast.success(portfolio.isPublic ? "El portafolio ahora es privado" : "El portafolio ahora es público y aparece en el ranking");
+      toast.success(portfolio.isPublic ? D.nowPrivate : D.nowPublic);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "No se pudo cambiar la visibilidad");
+      toast.error(e instanceof Error ? e.message : D.visibilityError);
     }
   };
 
   const kpis = [
-    { label: "Valor total", value: formatUSD(totalValue), sub: `Aportado neto ${formatUSD(netContributed, { decimals: 0 })}` },
+    { label: D.totalValue, value: formatUSD(totalValue), sub: D.netContributed(formatUSD(netContributed, { decimals: 0 })) },
     {
-      label: "Resultado",
+      label: D.result,
       value: formatSignedUSD(result),
       valueClass: trendClass(result),
-      sub: `${formatPct(portfolio.performance)} sobre lo aportado`,
-      help: "Valor total menos (asignado − retirado). Incluye ganancias realizadas y no realizadas.",
+      sub: D.resultSub(formatPct(portfolio.performance)),
+      help: D.resultHelp,
     },
     {
-      label: "Efectivo disponible",
+      label: D.cashAvailable,
       value: formatUSD(availableCash),
-      sub: lockedCash > 0 ? `${formatUSD(lockedCash)} reservado en órdenes` : `${cashPct.toFixed(1)}% del portafolio`,
-      help: "Efectivo libre para comprar. Lo reservado está bloqueado por órdenes límite pendientes.",
+      sub: lockedCash > 0 ? D.reserved(formatUSD(lockedCash)) : D.ofPortfolio(cashPct.toFixed(1)),
+      help: D.cashHelp,
     },
     {
-      label: "Valor en activos",
+      label: D.inAssets,
       value: formatUSD(positionsValue),
-      sub: `${formatSignedUSD(unrealized)} no realizado`,
+      sub: D.unrealized(formatSignedUSD(unrealized)),
       subClass: trendClass(unrealized),
     },
   ];
@@ -249,57 +254,57 @@ export default function PortfolioDetailPage() {
       <header className="flex flex-col gap-4 2xl:flex-row 2xl:items-end 2xl:justify-between">
         <div className="min-w-0">
           <Link href="/portfolio" className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-300">
-            <ArrowLeft className="h-3.5 w-3.5" /> Portafolios
+            <ArrowLeft className="h-3.5 w-3.5" /> {D.back}
           </Link>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-[28px]">{portfolio.name}</h1>
             {portfolio.isPublic ? (
               <span className="chip text-emerald-300">
-                <Globe className="h-3 w-3" /> Público
+                <Globe className="h-3 w-3" /> {t.common.public}
               </span>
             ) : (
               <span className="chip">
-                <Lock className="h-3 w-3" /> Privado
+                <Lock className="h-3 w-3" /> {t.common.private}
               </span>
             )}
           </div>
-          <p className="mt-1 max-w-2xl text-sm text-slate-400">{portfolio.description || "Sin descripción"}</p>
+          <p className="mt-1 max-w-2xl text-sm text-slate-400">{portfolio.description || t.portfolios.noDescription}</p>
         </div>
 
         {isOwner && (
           <div className="flex flex-wrap items-center gap-2">
             <CashActionDialog portfolioId={portfolio.id} initialType="deposit">
               <Button variant="secondary" className={btnSecondary}>
-                <ArrowDownToLine className="h-4 w-4" /> Asignar fondos
+                <ArrowDownToLine className="h-4 w-4" /> {D.assign}
               </Button>
             </CashActionDialog>
             <CashActionDialog portfolioId={portfolio.id} initialType="withdraw">
               <Button variant="secondary" className={btnSecondary}>
-                <ArrowUpFromLine className="h-4 w-4" /> Retirar
+                <ArrowUpFromLine className="h-4 w-4" /> {D.withdraw}
               </Button>
             </CashActionDialog>
             <Button variant="secondary" onClick={() => setOrdersDialogOpen(true)} className={btnSecondary}>
-              <ListOrdered className="h-4 w-4" /> Órdenes
+              <ListOrdered className="h-4 w-4" /> {D.orders}
             </Button>
             <Button variant="secondary" onClick={onToggle} disabled={toggling} className={btnSecondary}>
               {portfolio.isPublic ? <Lock className="h-4 w-4" /> : <Globe className="h-4 w-4" />}
-              {portfolio.isPublic ? "Hacer privado" : "Hacer público"}
+              {portfolio.isPublic ? D.makePrivate : D.makePublic}
             </Button>
             {portfolio.isPublic && (
-              <Button variant="secondary" onClick={copyLink} className={btnSecondary} aria-label="Copiar enlace público">
+              <Button variant="secondary" onClick={copyLink} className={btnSecondary} aria-label={D.copyLink}>
                 <Copy className="h-4 w-4" />
               </Button>
             )}
             <TradeDialog portfolios={[portfolio]} defaultType="buy">
               <Button className="h-9 gap-2 rounded-lg font-semibold">
-                <ShoppingCart className="h-4 w-4" /> Operar
+                <ShoppingCart className="h-4 w-4" /> {D.trade}
               </Button>
             </TradeDialog>
           </div>
         )}
       </header>
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Indicadores del portafolio">
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label={D.kpiAria}>
         {kpis.map((k) => (
           <div key={k.label} className="panel px-4 py-4">
             <div className="flex items-center justify-between">
@@ -314,42 +319,42 @@ export default function PortfolioDetailPage() {
 
       <section className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-3">
         <div className="panel xl:col-span-2">
-          <EquityChart title="Evolución del valor" subtitle="Valor tras cada operación y al precio actual" points={equity} className="h-[360px]" />
+          <EquityChart title={D.evolution} subtitle={D.evolutionSub} points={equity} className="h-[360px]" />
         </div>
         <div className="panel flex flex-col">
           <div className="panel-header">
-            <h2 className="text-sm font-medium text-slate-300">Lectura del portafolio</h2>
+            <h2 className="text-sm font-medium text-slate-300">{D.reading}</h2>
           </div>
           <dl className="divide-y divide-white/[0.05] text-sm">
             <div className="flex items-center justify-between px-5 py-3">
-              <dt className="text-slate-400">Posiciones abiertas</dt>
+              <dt className="text-slate-400">{D.openPositions}</dt>
               <dd className="num font-medium text-white">{rows.length}</dd>
             </div>
             <div className="flex items-center justify-between px-5 py-3">
-              <dt className="text-slate-400">Mayor posición</dt>
+              <dt className="text-slate-400">{D.biggest}</dt>
               <dd className="num font-medium text-white">{top ? `${top.symbol} · ${top.weight.toFixed(1)}%` : "—"}</dd>
             </div>
             <div className="flex items-center justify-between px-5 py-3">
-              <dt className="text-slate-400">Mejor activo</dt>
+              <dt className="text-slate-400">{D.best}</dt>
               <dd className={cn("num font-medium", trendClass(best?.pnlPct))}>{best ? `${best.symbol} ${formatPct(best.pnlPct)}` : "—"}</dd>
             </div>
             <div className="flex items-center justify-between px-5 py-3">
-              <dt className="text-slate-400">Peor activo</dt>
+              <dt className="text-slate-400">{D.worst}</dt>
               <dd className={cn("num font-medium", trendClass(worst?.pnlPct))}>{worst ? `${worst.symbol} ${formatPct(worst.pnlPct)}` : "—"}</dd>
             </div>
             <div className="flex items-center justify-between px-5 py-3">
-              <dt className="text-slate-400">Efectivo sin invertir</dt>
+              <dt className="text-slate-400">{D.idleCash}</dt>
               <dd className="num font-medium text-white">{cashPct.toFixed(1)}%</dd>
             </div>
           </dl>
           <p className="mt-auto border-t border-white/[0.06] px-5 py-4 text-xs leading-relaxed text-slate-400">
             {rows.length === 0
-              ? "Asigna fondos y compra tu primer activo para empezar a medir este portafolio."
+              ? D.readEmpty
               : top && top.weight > 40
-                ? `${top.symbol} concentra ${top.weight.toFixed(0)}% de las posiciones. Repartir el riesgo entre más activos reduce el impacto de una mala noticia.`
+                ? D.readConcentrated(top.symbol, top.weight.toFixed(0))
                 : cashPct > 50
-                  ? "Más de la mitad del portafolio está en efectivo: el rendimiento dependerá poco del mercado."
-                  : "La exposición está repartida entre varios activos."}
+                  ? D.readCashHeavy
+                  : D.readSpread}
           </p>
         </div>
       </section>
@@ -357,24 +362,24 @@ export default function PortfolioDetailPage() {
       <section className="panel overflow-hidden">
         <div className="panel-header">
           <div>
-            <h2 className="text-sm font-medium text-slate-300">Posiciones</h2>
-            <p className="text-xs text-slate-500">{isOwner ? "Haz clic en una fila para comprar más o vender" : "Composición actual"}</p>
+            <h2 className="text-sm font-medium text-slate-300">{D.positions}</h2>
+            <p className="text-xs text-slate-500">{isOwner ? D.positionsHintOwner : D.positionsHint}</p>
           </div>
         </div>
         {rows.length === 0 ? (
-          <div className="px-5 py-12 text-center text-sm text-slate-500">No hay posiciones abiertas en este portafolio.</div>
+          <div className="px-5 py-12 text-center text-sm text-slate-500">{D.noPositions}</div>
         ) : (
           <div className="overflow-x-auto scrollbar-subtle">
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Activo</th>
-                  <th className="text-right">Cantidad</th>
-                  <th className="text-right">Precio medio</th>
-                  <th className="text-right">Precio actual</th>
-                  <th className="text-right">Valor</th>
-                  <th className="text-right">Ganancia</th>
-                  <th className="w-36">Peso</th>
+                  <th>{t.dash.cols.asset}</th>
+                  <th className="text-right">{t.dash.cols.qty}</th>
+                  <th className="text-right">{t.dash.cols.avg}</th>
+                  <th className="text-right">{t.dash.cols.price}</th>
+                  <th className="text-right">{t.dash.cols.value}</th>
+                  <th className="text-right">{t.dash.cols.gain}</th>
+                  <th className="w-36">{t.dash.cols.weight}</th>
                 </tr>
               </thead>
               <tbody>
@@ -403,7 +408,7 @@ export default function PortfolioDetailPage() {
                           <Link href={`/explorer/${encodeURIComponent(r.symbol)}`} onClick={(e) => e.stopPropagation()} className="ticker-sym block text-white hover:text-[var(--brand)]">
                             {r.symbol}
                           </Link>
-                          <span className="block text-[11px] text-slate-500">{assetClassOf(r.symbol)}</span>
+                          <span className="block text-[11px] text-slate-500">{t.common.assetClass[assetClassOf(r.symbol)]}</span>
                         </span>
                       </div>
                     </td>
@@ -433,34 +438,35 @@ export default function PortfolioDetailPage() {
 
       <section className="panel overflow-hidden">
         <div className="panel-header">
-          <h2 className="text-sm font-medium text-slate-300">Últimos movimientos</h2>
+          <h2 className="text-sm font-medium text-slate-300">{D.lastMoves}</h2>
           <Link href="/transactions" className="text-xs font-medium text-slate-400 hover:text-white">
-            Ver historial completo
+            {D.fullHistory}
           </Link>
         </div>
         {transactions.length === 0 ? (
-          <div className="px-5 py-10 text-center text-sm text-slate-500">Sin movimientos todavía.</div>
+          <div className="px-5 py-10 text-center text-sm text-slate-500">{D.noMoves}</div>
         ) : (
           <div className="overflow-x-auto scrollbar-subtle">
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Fecha</th>
-                  <th>Operación</th>
-                  <th>Activo</th>
-                  <th className="text-right">Cantidad</th>
-                  <th className="text-right">Precio</th>
-                  <th className="text-right">Total</th>
+                  <th>{D.cols.date}</th>
+                  <th>{D.cols.operation}</th>
+                  <th>{D.cols.asset}</th>
+                  <th className="text-right">{D.cols.qty}</th>
+                  <th className="text-right">{D.cols.price}</th>
+                  <th className="text-right">{D.cols.total}</th>
                 </tr>
               </thead>
               <tbody>
                 {transactions.slice(0, 8).map((t) => {
-                  const meta = TX_META[t.type] ?? { label: t.type, tone: "text-slate-300 bg-white/5" };
+                  const tr = { common: tCommon };
+                  const meta = { label: tr.common.tx[t.type] ?? t.type, tone: TX_TONE[t.type] ?? "text-slate-300 bg-white/5" };
                   const isCash = t.type === "DEPOSIT" || t.type === "WITHDRAWAL";
                   return (
                     <tr key={t.id}>
                       <td className="text-xs text-slate-400">
-                        {new Date(t.timestamp).toLocaleString("es-CO", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                        {formatDateTime(t.timestamp, { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
                       </td>
                       <td>
                         <span className={cn("rounded-md px-2 py-1 text-[11px] font-semibold", meta.tone)}>{meta.label}</span>

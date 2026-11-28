@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { useMutation, gql } from "@apollo/client";
 import { Banknote, Wallet } from "lucide-react";
 import { toast } from "sonner";
+import { useT } from "@/lib/i18n/provider";
 
 const DEPOSIT_MUTATION = gql`
   mutation Deposit($amount: Float!) {
@@ -120,6 +121,8 @@ export function GlobalCashActionDialog({
     children?: React.ReactNode;
 }) {
     const [open, setOpen] = useState(false);
+    const t = useT();
+    const C = t.cash;
     const [type, setType] = useState<"deposit" | "withdraw">(initialType);
     const [amount, setAmount] = useState("");
 
@@ -133,11 +136,11 @@ export function GlobalCashActionDialog({
         ],
         awaitRefetchQueries: true,
         onCompleted: () => {
-            toast.success("¡Recarga global realizada con éxito!");
+            toast.success(C.toppedUp);
             setOpen(false);
             setAmount("");
         },
-        onError: (err) => toast.error(`Error en recarga: ${err.message}`)
+        onError: (err) => toast.error(C.topupError(err.message))
     });
 
     const [withdraw, { loading: withdrawLoading }] = useMutation(WITHDRAW_MUTATION, {
@@ -150,18 +153,18 @@ export function GlobalCashActionDialog({
         ],
         awaitRefetchQueries: true,
         onCompleted: () => {
-            toast.success("¡Retiro global realizado con éxito!");
+            toast.success(C.walletWithdrawn);
             setOpen(false);
             setAmount("");
         },
-        onError: (err) => toast.error(`Error en retiro: ${err.message}`)
+        onError: (err) => toast.error(C.walletWithdrawError(err.message))
     });
 
     const loading = depositLoading || withdrawLoading;
 
     const handleAction = async () => {
         if (!amount || Number(amount) <= 0) {
-            toast.error("Por favor, ingresa un monto válido.");
+            toast.error(C.invalidAmount);
             return;
         }
 
@@ -183,14 +186,14 @@ export function GlobalCashActionDialog({
                     children
                 ) : (
                     <Button variant="outline" className="h-16 rounded-xl border-white/10 text-white hover:bg-white/5 gap-2 uppercase font-bold">
-                        <Banknote className="w-4 h-4" /> {initialType === "deposit" ? "RECARGAR" : "RETIRAR"}
+                        <Banknote className="w-4 h-4" /> {initialType === "deposit" ? C.topup : C.withdraw}
                     </Button>
                 )}
                 </DialogTrigger>
             <DialogContent className="glass border-none text-white sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle className="text-lg font-semibold tracking-tight">
-                        Billetera Global
+                        {C.walletTitle}
                     </DialogTitle>
                 </DialogHeader>
 
@@ -199,22 +202,22 @@ export function GlobalCashActionDialog({
                         onClick={() => setType("deposit")}
                         className={`flex-1 py-2 rounded-md transition-all text-sm font-bold ${type === "deposit" ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "text-slate-400 hover:text-white"}`}
                     >
-                        RECARGAR
+                        {C.topup}
                     </button>
                     <button
                         onClick={() => setType("withdraw")}
                         className={`flex-1 py-1 rounded-md transition-all text-sm font-bold ${type === "withdraw" ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "text-slate-400 hover:text-white"}`}
                     >
-                        RETIRAR
+                        {C.withdraw}
                     </button>
                 </div>
 
                 <div className="space-y-4 py-4">
                     <p className="text-[10px] text-slate-500 uppercase tracking-widest text-center mb-2">
-                        Los fondos se gestionan a nivel de cuenta global
+                        {C.walletSubtitle}
                     </p>
                     <div className="space-y-2">
-                        <label className="text-xs uppercase tracking-[0.1em] text-slate-500">Monto (USD)</label>
+                        <label className="text-xs uppercase tracking-[0.1em] text-slate-500">{C.amount}</label>
                         <Input
                             type="number"
                             placeholder="0.00"
@@ -231,7 +234,7 @@ export function GlobalCashActionDialog({
                         disabled={loading}
                         className="w-full bg-[var(--brand)] text-[var(--brand-ink)] hover:brightness-110 font-semibold"
                     >
-                        {loading ? "PROCESANDO..." : `CONFIRMAR ${type === "deposit" ? "RECARGA" : "RETIRO"}`}
+                        {loading ? C.processing : type === "deposit" ? C.confirmTopup : C.confirmWithdraw}
                     </Button>
                 </DialogFooter>
             </DialogContent>

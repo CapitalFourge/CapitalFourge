@@ -11,16 +11,18 @@ import { AnimatedNumber } from "@/components/landing/animated-number";
 import { GlowCard } from "@/components/landing/fx";
 import { ASSET_CLASS_COLORS, formatUSD } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/provider";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const fmtUSD = (n: number) => formatUSD(n);
 
 function WalletUI() {
+  const H = useT().how;
   const reduce = useReducedMotion();
   return (
     <div className="rounded-xl border border-white/[0.07] bg-[var(--ink-0)] p-5">
       <div className="flex items-center justify-between">
-        <p className="text-xs text-slate-500">Billetera de práctica</p>
+        <p className="text-xs text-slate-500">{H.wallet}</p>
         <span className="chip text-[var(--brand-hi)]">USD</span>
       </div>
       <p className="mt-2 text-3xl font-semibold tracking-tight">
@@ -32,15 +34,16 @@ function WalletUI() {
           animate={reduce ? undefined : { boxShadow: ["0 0 0 0 rgba(217,180,90,0.5)", "0 0 0 8px rgba(217,180,90,0)"] }}
           transition={{ duration: 1.8, repeat: Infinity }}
         >
-          + Recargar
+          {H.topup}
         </motion.span>
-        <span className="rounded-md border border-white/10 px-3 py-1.5 text-xs text-slate-300">Retirar</span>
+        <span className="rounded-md border border-white/10 px-3 py-1.5 text-xs text-slate-300">{H.withdraw}</span>
       </div>
     </div>
   );
 }
 
 function StrategiesUI() {
+  const H = useT().how;
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "-60px" });
   const reduce = useReducedMotion();
@@ -54,7 +57,7 @@ function StrategiesUI() {
       {items.map((p, i) => (
         <div key={p.name}>
           <div className="flex items-baseline justify-between text-xs">
-            <span className="text-slate-200">{p.name}</span>
+            <span className="text-slate-200">{H.strategies[p.name] ?? p.name}</span>
             <span className="num text-slate-500">{formatUSD(p.amount, { decimals: 0 })}</span>
           </div>
           <div className="mt-1.5 flex h-2 gap-[2px] overflow-hidden rounded-full bg-white/[0.04]">
@@ -76,6 +79,7 @@ function StrategiesUI() {
 }
 
 function OrdersUI() {
+  const H = useT().how;
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "-60px" });
   const reduce = useReducedMotion();
@@ -95,7 +99,7 @@ function OrdersUI() {
           transition={{ duration: 0.45, ease: EASE, delay: 0.2 + i * 0.35 }}
         >
           <span className="flex items-center gap-2">
-            <span className={cn("rounded px-1.5 py-0.5 font-semibold", o.tone)}>{o.side}</span>
+            <span className={cn("rounded px-1.5 py-0.5 font-semibold", o.tone)}>{H.orders[o.side] ?? o.side}</span>
             <span className="ticker-sym text-white">{o.sym}</span>
           </span>
           <span className="flex items-center gap-2">
@@ -117,7 +121,7 @@ function OrdersUI() {
         animate={inView ? { opacity: 1 } : undefined}
         transition={{ delay: 1.5 }}
       >
-        <span className="text-slate-500">Resultado vs. aportado</span>
+        <span className="text-slate-500">{H.result}</span>
         <span className="num text-sm font-semibold text-gain">+US$ 1.340,53</span>
       </motion.div>
     </div>
@@ -146,6 +150,7 @@ const STEPS = [
 ];
 
 export function HowItWorks() {
+  const H = useT().how;
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 70%", "end 60%"] });
@@ -186,8 +191,8 @@ export function HowItWorks() {
                 transition={{ duration: 0.7, ease: EASE }}
               >
                 <span className="font-mono text-[64px] font-semibold leading-none text-transparent [-webkit-text-stroke:1px_rgba(217,180,90,0.35)]">{s.n}</span>
-                <h3 className="mt-3 text-2xl font-semibold tracking-tight text-white">{s.title}</h3>
-                <p className={cn("mt-3 max-w-md text-[15px] leading-relaxed text-slate-400", left && "md:ml-auto")}>{s.copy}</p>
+                <h3 className="mt-3 text-2xl font-semibold tracking-tight text-white">{H.steps[i].title}</h3>
+                <p className={cn("mt-3 max-w-md text-[15px] leading-relaxed text-slate-400", left && "md:ml-auto")}>{H.steps[i].copy}</p>
               </motion.div>
 
               <motion.div

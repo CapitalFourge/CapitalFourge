@@ -10,6 +10,7 @@ import { CreatePortfolioDialog } from "@/components/trading/create-portfolio-dia
 import { DeletePortfolioButton } from "@/components/trading/delete-portfolio-button";
 import { ASSET_CLASS_COLORS, ASSET_CLASS_ORDER, assetClassOf, formatPct, formatSignedUSD, formatUSD, trendClass } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/provider";
 
 const PORTFOLIOS_QUERY = gql`
   query GetPortfolios {
@@ -70,6 +71,8 @@ function breakdown(p: Portfolio) {
 }
 
 export default function PortfoliosPage() {
+  const t = useT();
+  const P = t.portfolios;
   const { data, loading, error } = useQuery(PORTFOLIOS_QUERY, { fetchPolicy: "cache-and-network" });
 
   if (loading && !data) {
@@ -88,7 +91,7 @@ export default function PortfoliosPage() {
   if (error) {
     return (
       <div className="panel border-rose-400/20 p-8">
-        <h2 className="text-lg font-semibold text-rose-200">No fue posible cargar portafolios</h2>
+        <h2 className="text-lg font-semibold text-rose-200">{P.loadError}</h2>
         <p className="mt-2 text-sm text-rose-100/70">{error.message}</p>
       </div>
     );
@@ -104,22 +107,22 @@ export default function PortfoliosPage() {
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-[28px]">Portafolios</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-[28px]">{P.title}</h1>
             <InfoTooltip
-              title="Portafolio"
-              description="Un portafolio es un conjunto de activos organizados bajo una estrategia. Puede ser privado (solo lo ves tú) o público (aparece en el ranking)."
+              title={P.title}
+              description={P.help}
             />
           </div>
-          <p className="mt-1 text-sm text-slate-400">Cada estrategia con su propio efectivo, posiciones y rendimiento.</p>
+          <p className="mt-1 text-sm text-slate-400">{P.subtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex divide-x divide-white/10 rounded-lg border border-white/10 bg-[var(--ink-1)]">
             <div className="px-4 py-2">
-              <p className="text-[11px] text-slate-500">Valor total</p>
+              <p className="text-[11px] text-slate-500">{P.totalValue}</p>
               <p className="num text-sm font-semibold text-white">{formatUSD(totalValue)}</p>
             </div>
             <div className="px-4 py-2">
-              <p className="text-[11px] text-slate-500">Resultado vs. aportado</p>
+              <p className="text-[11px] text-slate-500">{P.resultVsContributed}</p>
               <p className={cn("num text-sm font-semibold", trendClass(totalReturn))}>{formatSignedUSD(totalReturn)}</p>
             </div>
           </div>
@@ -140,22 +143,22 @@ export default function PortfoliosPage() {
               transition={{ duration: 0.3, delay: index * 0.05, ease: [0.22, 1, 0.36, 1] }}
               className="panel group relative flex flex-col transition duration-200 hover:-translate-y-0.5 hover:border-white/20"
             >
-              <Link href={`/portfolio/${portfolio.shareSlug}`} className="absolute inset-0 z-0 rounded-xl" aria-label={`Abrir ${portfolio.name}`} />
+              <Link href={`/portfolio/${portfolio.shareSlug}`} className="absolute inset-0 z-0 rounded-xl" aria-label={P.open(portfolio.name)} />
               <div className="flex items-start justify-between gap-3 p-5 pb-0">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <h2 className="truncate text-base font-semibold text-white">{portfolio.name || `Estrategia ${portfolio.id.slice(0, 4)}`}</h2>
+                    <h2 className="truncate text-base font-semibold text-white">{portfolio.name || P.strategy(portfolio.id.slice(0, 4))}</h2>
                     {portfolio.isPublic ? (
                       <span className="chip text-emerald-300">
-                        <Globe className="h-3 w-3" /> Público
+                        <Globe className="h-3 w-3" /> {t.common.public}
                       </span>
                     ) : (
                       <span className="chip">
-                        <Lock className="h-3 w-3" /> Privado
+                        <Lock className="h-3 w-3" /> {t.common.private}
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 line-clamp-2 min-h-[2.5em] text-xs leading-relaxed text-slate-500">{portfolio.description || "Sin descripción"}</p>
+                  <p className="mt-1 line-clamp-2 min-h-[2.5em] text-xs leading-relaxed text-slate-500">{portfolio.description || P.noDescription}</p>
                 </div>
                 <div className="relative z-10 flex items-center gap-1">
                   <DeletePortfolioButton id={portfolio.id} />
@@ -171,30 +174,30 @@ export default function PortfoliosPage() {
               </div>
 
               <div className="mt-auto space-y-3 p-5">
-                <div className="flex h-1.5 gap-[2px] overflow-hidden rounded-full" role="img" aria-label="Distribución del portafolio">
+                <div className="flex h-1.5 gap-[2px] overflow-hidden rounded-full" role="img" aria-label={P.distributionAria}>
                   {parts.map((p) => (
-                    <div key={p.key} style={{ width: `${p.pct}%`, background: ASSET_CLASS_COLORS[p.key] }} title={`${p.key} ${p.pct.toFixed(0)}%`} />
+                    <div key={p.key} style={{ width: `${p.pct}%`, background: ASSET_CLASS_COLORS[p.key] }} title={`${t.common.assetClass[p.key]} ${p.pct.toFixed(0)}%`} />
                   ))}
                 </div>
                 <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-400">
                   {parts.map((p) => (
                     <span key={p.key} className="flex items-center gap-1.5">
                       <span className="h-2 w-2 rounded-sm" style={{ background: ASSET_CLASS_COLORS[p.key] }} />
-                      {p.key} <span className="num text-slate-500">{p.pct.toFixed(0)}%</span>
+                      {t.common.assetClass[p.key]} <span className="num text-slate-500">{p.pct.toFixed(0)}%</span>
                     </span>
                   ))}
                 </div>
                 <div className="grid grid-cols-3 gap-2 border-t border-white/[0.06] pt-3 text-xs">
                   <div>
-                    <p className="text-slate-500">Posiciones</p>
+                    <p className="text-slate-500">{P.positions}</p>
                     <p className="num mt-0.5 font-medium text-slate-200">{portfolio.positions?.length ?? 0}</p>
                   </div>
                   <div>
-                    <p className="text-slate-500">Efectivo</p>
+                    <p className="text-slate-500">{P.cash}</p>
                     <p className="num mt-0.5 font-medium text-slate-200">{formatUSD(portfolio.allocatedCash ?? 0, { decimals: 0 })}</p>
                   </div>
                   <div>
-                    <p className="text-slate-500">Aportado</p>
+                    <p className="text-slate-500">{P.contributed}</p>
                     <p className="num mt-0.5 font-medium text-slate-200">{formatUSD(net, { decimals: 0 })}</p>
                   </div>
                 </div>
@@ -208,9 +211,9 @@ export default function PortfoliosPage() {
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/[0.04] text-slate-300">
               <Wallet className="h-6 w-6" />
             </div>
-            <h2 className="mt-5 text-lg font-semibold text-white">Aún no tienes portafolios</h2>
+            <h2 className="mt-5 text-lg font-semibold text-white">{P.emptyTitle}</h2>
             <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-400">
-              Crea una estrategia, asígnale efectivo desde tu billetera y empieza a comprar activos sin arriesgar dinero real.
+              {P.emptyBody}
             </p>
             <div className="mt-6">
               <CreatePortfolioDialog />

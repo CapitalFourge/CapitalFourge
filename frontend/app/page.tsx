@@ -15,6 +15,7 @@ import { HowItWorks } from "@/components/landing/how-it-works";
 import { ASSET_CLASS_COLORS, formatUSD } from "@/lib/format";
 import { enterDemo } from "@/lib/mocks";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/provider";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const SHOW_DEMO = process.env.NEXT_PUBLIC_DEMO_BUTTON !== "false";
@@ -94,6 +95,8 @@ const LEADERS = [
 ];
 
 export default function Home() {
+  const t = useT();
+  const L = t.landing;
   const reduce = useReducedMotion();
   const [word, setWord] = useState(0);
   useEffect(() => {
@@ -132,14 +135,14 @@ export default function Home() {
         <div className="relative mx-auto grid w-full max-w-6xl items-center gap-16 px-5 pb-32 pt-14 sm:px-8 lg:grid-cols-[1fr_1.05fr] lg:pb-36 lg:pt-20">
           <div>
             <motion.p {...enter(0)} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-xs text-slate-300">
-              <span className="status-dot-live" /> Simulador de inversión con precios de Yahoo Finance
+              <span className="status-dot-live" /> {L.badge}
             </motion.p>
             <motion.h1 {...enter(0.08)} className="mt-6 text-[40px] font-semibold leading-[1.06] tracking-[-0.035em] text-white sm:text-[56px]">
-              Invierte en{" "}
+              {L.heroA}{" "}
               <span className="relative block h-[1.12em] overflow-hidden">
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.span
-                    key={WORDS[word].text}
+                    key={L.words[word]}
                     initial={reduce ? false : { y: "105%" }}
                     animate={{ y: "0%" }}
                     exit={{ y: "-105%" }}
@@ -147,38 +150,38 @@ export default function Home() {
                     className="block pb-[0.08em]"
                     style={{ color: WORDS[word].color }}
                   >
-                    {WORDS[word].text}
+                    {L.words[word]}
                   </motion.span>
                 </AnimatePresence>
               </span>
-              <span className="text-gold">sin arriesgar tu dinero.</span>
+              <span className="text-gold">{L.heroB}</span>
             </motion.h1>
             <motion.p {...enter(0.16)} className="mt-6 max-w-[34rem] text-[17px] leading-relaxed text-slate-400">
-              Recarga dinero de práctica, arma portafolios y opera a precio de mercado. Cuando sepas qué estrategia te funciona, ya habrás cometido los errores gratis.
+              {L.heroBody}
             </motion.p>
             <motion.div {...enter(0.24)} className="mt-9 flex flex-wrap items-center gap-3">
               <Magnetic>
               <Link href="/register" className="btn-primary group relative h-12 overflow-hidden px-6 text-[15px] shadow-[0_10px_40px_-10px_rgba(217,180,90,0.55)]">
                 <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
-                Empieza gratis
+                {L.ctaStart}
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </Link>
               </Magnetic>
               {SHOW_DEMO && (
                 <button type="button" onClick={startDemo} className="btn-secondary h-12 px-6 text-[15px]">
                   <FlaskConical className="h-4 w-4 text-amber-300" />
-                  Ver la demo en vivo
+                  {L.ctaDemo}
                 </button>
               )}
             </motion.div>
             <motion.dl {...enter(0.32)} className="mt-12 grid max-w-md grid-cols-3 gap-6 border-t border-white/[0.07] pt-6">
-              {HERO_STATS.map((st) => (
-                <div key={st.l}>
-                  <dt className="sr-only">{st.l}</dt>
+              {HERO_STATS.map((st, si) => (
+                <div key={si}>
+                  <dt className="sr-only">{L.stats[si]}</dt>
                   <dd className="num text-2xl font-semibold text-white">
                     <AnimatedNumber value={st.v} from={0} format={st.f} duration={1.4} />
                   </dd>
-                  <dd className="mt-0.5 text-xs text-slate-500">{st.l}</dd>
+                  <dd className="mt-0.5 text-xs text-slate-500">{L.stats[si]}</dd>
                 </div>
               ))}
             </motion.dl>
@@ -192,11 +195,11 @@ export default function Home() {
             <HeroTerminal />
           </motion.div>
         </div>
-        <ScrollCue target="#como-funciona" />
+        <ScrollCue target="#como-funciona" label={L.scrollCue} />
       </section>
 
       {/* Cinta de activos */}
-      <section aria-label="Activos disponibles" className="relative border-y border-white/[0.06] bg-[var(--ink-1)] py-5">
+      <section aria-label={L.tapeAria} className="relative border-y border-white/[0.06] bg-[var(--ink-1)] py-5">
         <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-[var(--ink-1)] to-transparent" />
         <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-[var(--ink-1)] to-transparent" />
         {[TAPE, [...TAPE].reverse()].map((row, r) => (
@@ -206,7 +209,7 @@ export default function Home() {
                 <span key={`${t.s}-${i}`} aria-hidden={i >= row.length} className="flex items-center gap-2.5 rounded-lg border border-white/[0.07] bg-[var(--ink-0)] px-3.5 py-2">
                   <span className="h-2 w-2 rounded-full" style={{ background: ASSET_CLASS_COLORS[t.c] }} />
                   <span className="ticker-sym text-white">{t.s}</span>
-                  <span className="text-xs text-slate-500">{t.n}</span>
+                  <span className="text-xs text-slate-500">{L.names[t.n] ?? t.n}</span>
                 </span>
               ))}
             </div>
@@ -218,9 +221,9 @@ export default function Home() {
       <section className="border-b border-white/[0.06]">
         <div className="mx-auto max-w-6xl px-5 py-24 sm:px-8">
           <Reveal className="max-w-2xl">
-            <p className="text-sm font-medium text-[var(--brand)]">Juega con el tiempo</p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-[-0.025em] text-white sm:text-[40px] sm:leading-[1.1]">¿Y si hubieras invertido hace un año?</h2>
-            <p className="mt-4 text-[17px] leading-relaxed text-slate-400">Elige un monto, un activo y un plazo, y mira el resultado al instante.</p>
+            <p className="text-sm font-medium text-[var(--brand)]">{L.whatIfEyebrow}</p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-[-0.025em] text-white sm:text-[40px] sm:leading-[1.1]">{L.whatIfTitle}</h2>
+            <p className="mt-4 text-[17px] leading-relaxed text-slate-400">{L.whatIfBody}</p>
           </Reveal>
           <Reveal className="mt-12" delay={0.1}>
             <WhatIf />
@@ -233,9 +236,9 @@ export default function Home() {
         <div className="pointer-events-none absolute left-1/2 top-0 h-[480px] w-[900px] -translate-x-1/2 bg-[radial-gradient(closest-side,rgba(217,180,90,0.08),transparent)]" />
         <div className="relative mx-auto max-w-6xl px-5 py-28 sm:px-8">
           <Reveal className="mx-auto max-w-2xl text-center">
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--brand)]">Cómo funciona</p>
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--brand)]">{L.howEyebrow}</p>
             <h2 className="mt-4 text-3xl font-semibold tracking-[-0.03em] text-white sm:text-[48px] sm:leading-[1.05]">
-              Tres pasos. Los mismos que sigue <span className="text-gold">un gestor de carteras</span>.
+              {L.howTitleA} <span className="text-gold">{L.howTitleB}</span>.
             </h2>
           </Reveal>
           <HowItWorks />
@@ -247,17 +250,17 @@ export default function Home() {
         <CurrencyMatrix className="absolute inset-0 opacity-70 [mask-image:radial-gradient(ellipse_at_center,black_20%,transparent_75%)]" />
         <div className="relative mx-auto max-w-6xl px-5 py-32 text-center sm:px-8">
           <Reveal>
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-slate-400">Tu capital de práctica</p>
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-slate-400">{L.capitalEyebrow}</p>
             <p className="mt-6 text-[56px] font-semibold leading-none tracking-[-0.04em] sm:text-[112px]">
               <AnimatedNumber value={100000} from={0} format={fmtMoney} duration={2.2} className="num text-gold" />
             </p>
             <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-slate-300">
-              listos para invertir hoy. Trátalos como si fueran tuyos: la diferencia es que aquí los errores no cuestan.
+              {L.capitalBody}
             </p>
             <div className="mt-10 flex justify-center">
               <Magnetic>
                 <Link href="/register" className="btn-primary group h-12 px-7 text-[15px] shadow-[0_10px_50px_-10px_rgba(217,180,90,0.7)]">
-                  Reclamar mis US$ 100.000
+                  {L.capitalCta}
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </Link>
               </Magnetic>
@@ -270,17 +273,17 @@ export default function Home() {
       <section className="relative">
         <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 py-28 sm:px-8 lg:grid-cols-2">
           <Reveal>
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--brand)]">Análisis</p>
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--brand)]">{L.analysisEyebrow}</p>
             <h2 className="mt-4 text-3xl font-semibold tracking-[-0.03em] text-white sm:text-[44px] sm:leading-[1.08]">
-              Ve dónde está <span className="text-gold">tu dinero</span> de verdad.
+              {L.analysisTitleA} <span className="text-gold">{L.analysisTitleB}</span> {L.analysisTitleC}
             </h2>
             <p className="mt-5 max-w-md text-[17px] leading-relaxed text-slate-400">
-              El resumen junta todos tus portafolios: cuánto ganas sin vender, cómo se reparte tu dinero y qué posición pesa demasiado.
+              {L.analysisBody}
             </p>
             <ul className="mt-8 space-y-3 text-sm text-slate-300">
-              {["Ganancia no realizada por activo y total", "Curva de valor que descuenta tus depósitos", "Aviso cuando una posición concentra el riesgo"].map((t, i) => (
+              {L.analysisPoints.map((point, i) => (
                 <motion.li
-                  key={t}
+                  key={point}
                   className="flex items-start gap-3"
                   initial={reduce ? false : { opacity: 0, x: -12 }}
                   whileInView={{ opacity: 1, x: 0 }}
@@ -288,7 +291,7 @@ export default function Home() {
                   transition={{ delay: 0.2 + i * 0.12, duration: 0.5, ease: EASE }}
                 >
                   <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--brand)] shadow-[0_0_8px_var(--brand)]" />
-                  {t}
+                  {point}
                 </motion.li>
               ))}
             </ul>
@@ -296,7 +299,7 @@ export default function Home() {
           <Reveal delay={0.1}>
             <GlowCard className="p-6">
               <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-slate-300">Distribución del patrimonio</p>
+                <p className="text-sm font-medium text-slate-300">{L.distribution}</p>
                 <span className="num text-xs text-slate-500">
                   <AnimatedNumber value={94034} from={0} format={fmtMoney} duration={1.6} />
                 </span>
@@ -318,7 +321,7 @@ export default function Home() {
                 {ALLOCATION.map((a) => (
                   <li key={a.k} className="flex items-center gap-3">
                     <span className="h-2.5 w-2.5 rounded-sm" style={{ background: ASSET_CLASS_COLORS[a.k] }} />
-                    <span className="text-slate-300">{a.k}</span>
+                    <span className="text-slate-300">{t.common.assetClass[a.k]}</span>
                     <span className="num ml-auto text-slate-400">
                       <AnimatedNumber value={a.value} from={0} format={fmtMoney} duration={1.4} />
                     </span>
@@ -327,7 +330,7 @@ export default function Home() {
                 ))}
               </ul>
               <div className="mt-6 rounded-lg border border-amber-300/15 bg-amber-300/[0.05] p-3 text-xs leading-relaxed text-slate-300">
-                <span className="font-medium text-[var(--brand-hi)]">Concentración alta:</span> NVDA pesa 31% del portafolio tecnológico. Una caída del 20% restaría US$ 2.014.
+                <span className="font-medium text-[var(--brand-hi)]">{L.concentration}</span> {L.concentrationBody}
               </div>
             </GlowCard>
           </Reveal>
@@ -339,10 +342,10 @@ export default function Home() {
         <div className="mx-auto max-w-6xl px-5 py-28 sm:px-8">
           <Reveal className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div className="max-w-xl">
-              <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--brand)]">Mercados</p>
-              <h2 className="mt-4 text-3xl font-semibold tracking-[-0.03em] text-white sm:text-[44px] sm:leading-[1.08]">Cuatro mercados. Una sola cuenta.</h2>
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--brand)]">{L.marketsEyebrow}</p>
+              <h2 className="mt-4 text-3xl font-semibold tracking-[-0.03em] text-white sm:text-[44px] sm:leading-[1.08]">{L.marketsTitle}</h2>
             </div>
-            <p className="max-w-sm text-sm leading-relaxed text-slate-400">Incluye la Bolsa de Colombia: Ecopetrol, Bancolombia y el dólar frente al peso.</p>
+            <p className="max-w-sm text-sm leading-relaxed text-slate-400">{L.marketsBody}</p>
           </Reveal>
           <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {MARKETS.map((m, i) => (
@@ -352,7 +355,7 @@ export default function Home() {
                     <span className="h-1 w-8 rounded-full" style={{ background: ASSET_CLASS_COLORS[m.cls], boxShadow: `0 0 12px ${ASSET_CLASS_COLORS[m.cls]}` }} />
                     <span className="font-mono text-[10px] text-slate-500">0{i + 1}</span>
                   </div>
-                  <h3 className="mt-5 font-semibold text-white">{m.label}</h3>
+                  <h3 className="mt-5 font-semibold text-white">{L.marketLabels[m.cls] ?? m.label}</h3>
                   <Sparkline color={ASSET_CLASS_COLORS[m.cls]} seed={i + 1} />
                   <div className="mt-4 flex flex-wrap gap-1.5">
                     {m.symbols.map((s) => (
@@ -374,9 +377,9 @@ export default function Home() {
           <Reveal className="order-2 lg:order-1">
             <GlowCard className="overflow-hidden">
               <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-3">
-                <span className="text-xs font-medium text-slate-400">Ranking público</span>
+                <span className="text-xs font-medium text-slate-400">{L.rankingCard}</span>
                 <span className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-slate-500">
-                  <span className="status-dot-live" /> Actualizado
+                  <span className="status-dot-live" /> {L.updated}
                 </span>
               </div>
               <ol className="divide-y divide-white/[0.05]">
@@ -393,7 +396,7 @@ export default function Home() {
                       {i + 1}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-white">{l.name}</p>
+                      <p className="truncate text-sm font-medium text-white">{L.leaderNames[l.name] ?? l.name}</p>
                       <p className="ticker-sym text-[11px] font-normal text-slate-500">{l.tags}</p>
                     </div>
                     <span className={cn("num text-sm font-semibold", l.perf >= 0 ? "text-gain" : "text-loss")}>
@@ -405,15 +408,15 @@ export default function Home() {
             </GlowCard>
           </Reveal>
           <Reveal className="order-1 lg:order-2">
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--brand)]">Comunidad</p>
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--brand)]">{L.communityEyebrow}</p>
             <h2 className="mt-4 text-3xl font-semibold tracking-[-0.03em] text-white sm:text-[44px] sm:leading-[1.08]">
-              Publica tu estrategia y <span className="text-gold">compite</span>.
+              {L.communityTitleA} <span className="text-gold">{L.communityTitleB}</span>.
             </h2>
             <p className="mt-5 max-w-md text-[17px] leading-relaxed text-slate-400">
-              Haz público un portafolio para entrar al ranking. Los demás ven tus posiciones y tu rendimiento, nunca tu dinero ni tus datos.
+              {L.communityBody}
             </p>
             <Link href="/public-portfolios" className="group mt-7 inline-flex items-center gap-1.5 text-sm font-medium text-white">
-              Ver el ranking
+              {L.seeRanking}
               <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
             </Link>
           </Reveal>
@@ -429,22 +432,22 @@ export default function Home() {
         <div className="relative mx-auto max-w-6xl px-5 py-36 text-center sm:px-8">
           <Reveal>
             <h2 className="mx-auto max-w-3xl text-[38px] font-semibold leading-[1.04] tracking-[-0.035em] text-white sm:text-[64px]">
-              Tu primer portafolio,
+              {L.closeA}
               <br />
-              <span className="text-gold">en menos de dos minutos.</span>
+              <span className="text-gold">{L.closeB}</span>
             </h2>
-            <p className="mx-auto mt-6 max-w-md text-[17px] text-slate-400">Sin tarjeta. Sin riesgo. Con precios de mercado reales.</p>
+            <p className="mx-auto mt-6 max-w-md text-[17px] text-slate-400">{L.closeBody}</p>
             <div className="mt-10 flex flex-wrap justify-center gap-3">
               <Magnetic>
                 <Link href="/register" className="btn-primary group h-12 px-7 text-[15px] shadow-[0_10px_50px_-10px_rgba(217,180,90,0.7)]">
-                  Crear cuenta gratis
+                  {L.closeCta}
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </Link>
               </Magnetic>
               {SHOW_DEMO && (
                 <Magnetic strength={0.25}>
                   <button type="button" onClick={startDemo} className="btn-secondary h-12 px-7 text-[15px]">
-                    Probar la demo
+                    {L.closeDemo}
                   </button>
                 </Magnetic>
               )}

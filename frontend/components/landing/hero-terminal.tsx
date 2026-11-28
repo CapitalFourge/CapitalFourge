@@ -14,6 +14,7 @@ import { getLivePrice } from "@/lib/mocks/market";
 import { formatPct, formatPrice, formatUSD } from "@/lib/format";
 import { useIsClient } from "@/lib/use-client";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/provider";
 
 const HOLDINGS = [
   { symbol: "NVDA", name: "NVIDIA", qty: 40 },
@@ -43,6 +44,8 @@ function seededWalk(n: number, start: number) {
 }
 
 export function HeroTerminal() {
+  const t = useT();
+  const T = t.terminal;
   const ready = useIsClient();
   const reduce = useReducedMotion();
   const [tick, setTick] = useState(0);
@@ -143,10 +146,10 @@ export function HeroTerminal() {
         className="absolute -left-6 top-28 z-20 hidden w-52 rounded-lg border border-white/10 bg-[var(--ink-2)]/95 p-3 shadow-2xl backdrop-blur lg:block xl:-left-16"
       >
         <div className="flex items-center gap-2 text-[11px] font-medium text-amber-200">
-          <Bell className="h-3.5 w-3.5" /> Orden límite pendiente
+          <Bell className="h-3.5 w-3.5" /> {T.pending}
         </div>
         <p className="mt-1.5 text-xs text-slate-300">
-          Comprar <span className="ticker-sym text-white">AAPL</span> si baja a <span className="num text-white">US$ 208,50</span>
+          {T.pendingBody("AAPL", "").a} <span className="ticker-sym text-white">AAPL</span> {T.pendingBody("AAPL", "").b} <span className="num text-white">{formatPrice(208.5)}</span>
         </p>
         <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/[0.06]">
           <motion.div
@@ -170,7 +173,7 @@ export function HeroTerminal() {
           <TrendingUp className="h-4 w-4 text-gain" />
         </span>
         <div>
-          <p className="text-[11px] text-slate-400">Cripto Satélite</p>
+          <p className="text-[11px] text-slate-400">{T.cryptoSat}</p>
           <p className="num text-sm font-semibold text-gain">+21,07 %</p>
         </div>
       </motion.div>
@@ -184,15 +187,15 @@ export function HeroTerminal() {
         <div className="flex items-center justify-between border-b border-white/[0.07] px-4 py-2.5">
           <div className="flex min-w-0 items-center gap-2">
             <LogoMark className="h-4 w-7 shrink-0" />
-            <span className="truncate text-xs font-medium text-slate-300">Crecimiento Tecnológico</span>
+            <span className="truncate text-xs font-medium text-slate-300">{T.portfolio}</span>
           </div>
           <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-            <span className="status-dot-live" /> En vivo · demo
+            <span className="status-dot-live" /> {T.live}
           </span>
         </div>
 
         <div className="px-5 pt-4">
-          <p className="text-[11px] text-slate-500">Valor del portafolio</p>
+          <p className="text-[11px] text-slate-500">{T.value}</p>
           <div className="mt-1 flex flex-wrap items-baseline gap-x-3">
             {ready ? (
               <AnimatedNumber value={last} format={fmtUSD} duration={1.2} className="num text-[30px] font-semibold tracking-tight text-white" />
@@ -200,7 +203,7 @@ export function HeroTerminal() {
               <span className="num text-[30px] font-semibold tracking-tight text-white">{formatUSD(last)}</span>
             )}
             <span className={cn("num text-sm font-medium transition-colors", up ? "text-gain" : "text-loss")}>
-              {formatPct(pct)} <span className="font-normal text-slate-500">hoy</span>
+              {formatPct(pct)} <span className="font-normal text-slate-500">{T.today}</span>
             </span>
           </div>
         </div>
@@ -237,9 +240,9 @@ export function HeroTerminal() {
         <table className="data-table text-[13px]">
           <thead>
             <tr>
-              <th>Activo</th>
-              <th className="text-right">Precio</th>
-              <th className="text-right">24h</th>
+              <th>{T.cols.asset}</th>
+              <th className="text-right">{T.cols.price}</th>
+              <th className="text-right">{T.cols.change}</th>
             </tr>
           </thead>
           <tbody>
@@ -247,7 +250,7 @@ export function HeroTerminal() {
               <tr key={r.symbol}>
                 <td className="py-2.5">
                   <span className="ticker-sym text-white">{r.symbol}</span>
-                  <span className="ml-2 text-[11px] text-slate-500">{r.name}</span>
+                  <span className="ml-2 text-[11px] text-slate-500">{T.names[r.symbol] ?? r.name}</span>
                 </td>
                 <td className="py-2.5 text-right">
                   <motion.span
@@ -281,7 +284,7 @@ export function HeroTerminal() {
             >
               <CheckCircle2 className="h-4 w-4 text-gain" />
               <div className="text-xs">
-                <p className="font-medium text-white">{f.side} ejecutada</p>
+                <p className="font-medium text-white">{T.executed(T.sides[f.side] ?? f.side)}</p>
                 <p className="num text-slate-400">
                   {f.qty} {f.symbol} a {formatPrice(f.price)}
                 </p>

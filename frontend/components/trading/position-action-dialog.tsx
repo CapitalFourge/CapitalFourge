@@ -2,6 +2,7 @@
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/provider";
 import { ShoppingCart, TrendingDown, ArrowUpRight, ArrowDownRight, Info } from "lucide-react";
 import { TradeDialog } from "./trade-dialog";
 
@@ -33,6 +34,7 @@ export function PositionActionDialog({
     open,
     onOpenChange,
 }: PositionActionDialogProps) {
+    const PS = useT().position;
     if (!position || !portfolio) return null;
 
     const currentPrice = position.currentPrice || 0;
@@ -47,7 +49,7 @@ export function PositionActionDialog({
                 <DialogHeader>
                     <DialogTitle className="text-lg font-semibold tracking-tight flex items-center gap-2">
                         <Info className="text-slate-500" size={20} />
-                        Detalles de Posición
+                        {PS.title}
                     </DialogTitle>
                 </DialogHeader>
 
@@ -55,18 +57,18 @@ export function PositionActionDialog({
                     {/* Header Info */}
                     <div className="flex justify-between items-start">
                         <div className="flex items-center gap-4">
-                            <div className="w-14 h-14 bg-white/10 rounded-xl flex items-center justify-center font-black text-xl italic border border-white/5">
+                            <div className="w-14 h-14 bg-white/10 rounded-xl flex items-center justify-center font-semibold text-xl border border-white/5">
                                 {position.symbol.substring(0, 2)}
                             </div>
                             <div>
-                                <h3 className="text-2xl font-black italic tracking-tighter">{position.symbol}</h3>
+                                <h3 className="text-2xl font-semibold tracking-tight">{position.symbol}</h3>
                                 <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold font-mono">
-                                    {position.quantity.toFixed(8).replace(/\.?0+$/, '')} UNIDADES
+                                    {PS.units(position.quantity.toFixed(8).replace(/\.?0+$/, ''))}
                                 </p>
                             </div>
                         </div>
                         <div className="text-right">
-                            <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Valor_Actual</p>
+                            <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">{PS.currentValue}</p>
                             <p className="text-3xl font-black text-white font-mono italic">
                                 ${usdValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </p>
@@ -76,16 +78,16 @@ export function PositionActionDialog({
                     {/* Stats Grid */}
                     <div className="grid grid-cols-2 gap-4">
                         <div className="bg-white/5 p-4 rounded-xl border border-white/5">
-                            <p className="text-[9px] text-slate-500 uppercase tracking-widest font-bold mb-1">Precio_Mercado</p>
+                            <p className="text-[9px] text-slate-500 uppercase tracking-widest font-bold mb-1">{PS.marketPrice}</p>
                             <p className="text-lg font-bold font-mono">${currentPrice.toLocaleString()}</p>
                         </div>
                         <div className="bg-white/5 p-4 rounded-xl border border-white/5">
-                            <p className="text-[9px] text-slate-500 uppercase tracking-widest font-bold mb-1">Costo_Promedio</p>
+                            <p className="text-[9px] text-slate-500 uppercase tracking-widest font-bold mb-1">{PS.avgCost}</p>
                             <p className="text-lg font-bold font-mono text-slate-400">${avgCost.toLocaleString()}</p>
                         </div>
                         <div className="bg-white/5 p-4 rounded-xl border border-white/5 col-span-2 flex justify-between items-center">
                             <div>
-                                <p className="text-[9px] text-slate-500 uppercase tracking-widest font-bold mb-1">Rendimiento_Total</p>
+                                <p className="text-[9px] text-slate-500 uppercase tracking-widest font-bold mb-1">{PS.totalReturn}</p>
                                 <p className={`text-2xl font-black font-mono italic ${isPositive ? "text-green-400" : "text-red-400"}`}>
                                     {isPositive ? "+" : ""}{performance.toFixed(2)}%
                                 </p>
@@ -103,7 +105,7 @@ export function PositionActionDialog({
                         >
                             <Button className="h-11 rounded-lg font-semibold gap-2 bg-emerald-500 hover:bg-emerald-600 text-white border-none">
                                 <ShoppingCart size={18} />
-                                Aumentar
+                                {PS.increase}
                             </Button>
                         </TradeDialog>
 
@@ -114,7 +116,7 @@ export function PositionActionDialog({
                         >
                             <Button className="h-11 rounded-lg font-semibold gap-2 bg-red-500 hover:bg-red-600 text-white border-none">
                                 <TrendingDown size={18} />
-                                Vender
+                                {PS.sell}
                             </Button>
                         </TradeDialog>
                     </div>

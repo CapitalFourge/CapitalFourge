@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useQuery, useMutation, gql } from "@apollo/client";
 import { toast } from "sonner";
+import { useT } from "@/lib/i18n/provider";
+import { formatDate } from "@/lib/format";
 
 const GET_ORDERS_QUERY = gql`
     query GetOrders($portfolioId: ID!) {
@@ -134,6 +136,7 @@ interface OrdersDialogProps {
 }
 
 export function OrdersDialog({ portfolioId, open, onOpenChange }: OrdersDialogProps) {
+    const O = useT().orders;
     const { data, refetch } = useQuery(GET_ORDERS_QUERY, {
         variables: { portfolioId },
         skip: !open
@@ -149,10 +152,10 @@ export function OrdersDialog({ portfolioId, open, onOpenChange }: OrdersDialogPr
         ],
         awaitRefetchQueries: true,
         onCompleted: () => {
-            toast.success("Orden cancelada");
+            toast.success(O.cancelled);
             refetch();
         },
-        onError: (err) => toast.error(`Error: ${err.message}`)
+        onError: (err) => toast.error(O.error(err.message))
     });
 
     const handleCancel = (orderId: string) => {
@@ -178,49 +181,49 @@ export function OrdersDialog({ portfolioId, open, onOpenChange }: OrdersDialogPr
             <DialogContent className="glass border-none text-white sm:max-w-2xl max-h-[80vh] overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle className="text-lg font-semibold tracking-tight">
-                        Órdenes límite
+                        {O.title}
                     </DialogTitle>
                 </DialogHeader>
 
                 <div className="space-y-4">
                     {!hasPendingOrders ? (
                         <p className="text-center text-slate-400 py-8">
-                            No hay órdenes pendientes en este portafolio
+                            {O.empty}
                         </p>
                     ) : (
                         <div>
-                            <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">Pendientes</h3>
+                            <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">{O.pending}</h3>
                             {pendingOrders.map((order: Order) => (
                                 <div key={order.id} className="bg-black/40 border border-white/10 rounded-lg p-4 mb-3">
                                     <div className="flex justify-between items-start mb-2">
                                         <div>
                                             <span className={`text-xs font-bold px-2 py-1 rounded ${order.type === "BUY_LIMIT" ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"
                                                 }`}>
-                                                {order.type === "BUY_LIMIT" ? "COMPRA" : "VENTA"}
+                                                {order.type === "BUY_LIMIT" ? O.buy : O.sell}
                                             </span>
                                             <span className="ml-2 font-bold">{order.symbol}</span>
                                         </div>
                                         <Badge className={getStatusColor(order.status)}>
-                                            {order.status}
+                                            {O.status[order.status] ?? order.status}
                                         </Badge>
                                     </div>
 
                                     <div className="grid grid-cols-2 gap-2 text-sm">
                                         <div>
-                                            <span className="text-slate-500">Precio objetivo:</span>
+                                            <span className="text-slate-500">{O.target}</span>
                                             <span className="ml-2">${order.targetPrice?.toLocaleString()}</span>
                                         </div>
                                         <div>
-                                            <span className="text-slate-500">Cantidad:</span>
+                                            <span className="text-slate-500">{O.quantity}</span>
                                             <span className="ml-2">{order.quantity || order.usdAmount}</span>
                                         </div>
                                         <div>
-                                            <span className="text-slate-500">Creada:</span>
-                                            <span className="ml-2">{new Date(order.createdAt).toLocaleDateString()}</span>
+                                            <span className="text-slate-500">{O.created}</span>
+                                            <span className="ml-2">{formatDate(order.createdAt, { day: "2-digit", month: "short", year: "numeric" })}</span>
                                         </div>
                                         <div>
-                                            <span className="text-slate-500">Expira:</span>
-                                            <span className="ml-2">{order.expiresAt ? new Date(order.expiresAt).toLocaleDateString() : "Nunca"}</span>
+                                            <span className="text-slate-500">{O.expires}</span>
+                                            <span className="ml-2">{order.expiresAt ? formatDate(order.expiresAt, { day: "2-digit", month: "short", year: "numeric" }) : O.never}</span>
                                         </div>
                                     </div>
 
@@ -230,7 +233,7 @@ export function OrdersDialog({ portfolioId, open, onOpenChange }: OrdersDialogPr
                                             variant="outline"
                                             className="mt-3 w-full border-red-500/50 text-red-400 hover:bg-red-500/10"
                                         >
-                                            Cancelar Orden
+                                            {O.cancel}
                                         </Button>
                                     )}
                                 </div>

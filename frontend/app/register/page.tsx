@@ -11,13 +11,10 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-const requirements = [
-  "Contraseña mínima de 8 caracteres",
-  "Al menos una mayúscula",
-  "Al menos un número para reforzar seguridad",
-];
+import { useT } from "@/lib/i18n/provider";
 
 export default function RegisterPage() {
+  const A = useT().auth;
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -33,8 +30,8 @@ export default function RegisterPage() {
 
     const passwordRegex = /^(?=.*[A-Z])(?=.*\d).{8,}$/;
     if (!passwordRegex.test(password)) {
-      toast.error("Contraseña insegura", {
-        description: "Debe tener al menos 8 caracteres, una mayúscula y un número.",
+      toast.error(A.weakPassword, {
+        description: A.weakPasswordBody,
       });
       setLoading(false);
       return;
@@ -48,14 +45,14 @@ export default function RegisterPage() {
       });
 
       if (response.ok) {
-        toast.success("Cuenta creada correctamente.");
+        toast.success(A.created);
         router.push("/login");
       } else {
         const errorData = await response.json().catch(() => ({}));
-        toast.error(errorData.message || "Error al crear cuenta");
+        toast.error(errorData.message || A.createError);
       }
     } catch {
-      toast.error("Error de conexión con el servidor");
+      toast.error(A.connectionError);
     } finally {
       setLoading(false);
     }
@@ -77,16 +74,16 @@ export default function RegisterPage() {
               </span>
             </Link>
 
-            <p className="eyebrow mt-12">Onboarding</p>
+            <p className="eyebrow mt-12">{A.registerEyebrow}</p>
             <h1 className="mt-4 text-5xl font-semibold tracking-[-0.05em] text-white md:text-6xl">
-              Crea una cuenta para empezar a operar con una vista <span className="text-gradient">más seria y moderna</span>.
+              {A.registerHeroA} <span className="text-gradient">{A.registerHeroB}</span>.
             </h1>
                <p className="mt-5 max-w-xl text-base leading-8 text-slate-300">
-                             Aprende conceptos financieros, {/* prueba estrategias sin riesgo y */} construye confianza para invertir con conocimiento.
+                             {A.registerHeroBody}
                              </p>
 
             <div className="mt-10 grid gap-4">
-              {requirements.map((item) => (
+              {A.requirements.map((item) => (
                 <div key={item} className="panel-muted flex items-center gap-4 px-5 py-4">
                   <CheckCircle2 className="h-5 w-5 text-emerald-200" />
                   <p className="text-sm text-slate-300">{item}</p>
@@ -105,19 +102,19 @@ export default function RegisterPage() {
           >
             <div className="panel mx-auto max-w-xl p-7 sm:p-8">
               <div>
-                <p className="eyebrow">Crear cuenta</p>
-                <h2 className="mt-3 text-3xl font-semibold tracking-[-0.04em] text-white">Configura tu acceso.</h2>
+                <p className="eyebrow">{A.registerKicker}</p>
+                <h2 className="mt-3 text-3xl font-semibold tracking-[-0.04em] text-white">{A.registerTitle}</h2>
                 <p className="mt-3 text-sm leading-7 text-slate-400">
-                  Tus credenciales abrirán el entorno principal de análisis y ejecución.
+                  {A.registerBody}
                 </p>
               </div>
 
               <form onSubmit={handleSubmit} className="mt-8 space-y-5">
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div className="space-y-2">
-                    <label className="text-xs font-medium uppercase tracking-[0.24em] text-slate-400">Usuario</label>
+                    <label className="text-xs font-medium uppercase tracking-[0.24em] text-slate-400">{A.username}</label>
                     <Input
-                      placeholder="analista_01"
+                      placeholder={A.usernamePlaceholder}
                       value={username}
                       onChange={(event) => setUsername(event.target.value)}
                       className="h-14 rounded-2xl border-white/10 bg-white/[0.04] px-4 text-white placeholder:text-slate-500"
@@ -126,10 +123,10 @@ export default function RegisterPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-xs font-medium uppercase tracking-[0.24em] text-slate-400">Correo</label>
+                    <label className="text-xs font-medium uppercase tracking-[0.24em] text-slate-400">{A.email}</label>
                     <Input
                       type="email"
-                      placeholder="analista@firma.com"
+                      placeholder={A.emailPlaceholder}
                       value={email}
                       onChange={(event) => setEmail(event.target.value)}
                       className="h-14 rounded-2xl border-white/10 bg-white/[0.04] px-4 text-white placeholder:text-slate-500"
@@ -139,7 +136,7 @@ export default function RegisterPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-medium uppercase tracking-[0.24em] text-slate-400">Contraseña</label>
+                  <label className="text-xs font-medium uppercase tracking-[0.24em] text-slate-400">{A.password}</label>
                   <Input
                     type="password"
                     placeholder="••••••••"
@@ -149,7 +146,7 @@ export default function RegisterPage() {
                     required
                   />
                   <p className="text-xs leading-6 text-slate-500">
-                    Usa una contraseña fuerte para proteger cartera, movimientos y reportes.
+                    {A.passwordHint}
                   </p>
                 </div>
 
@@ -157,14 +154,14 @@ export default function RegisterPage() {
                   disabled={loading}
                   className="h-14 w-full rounded-2xl bg-emerald-300 text-sm font-semibold text-slate-950 hover:bg-emerald-200"
                 >
-                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Crear cuenta"}
+                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : A.registerButton}
                 </Button>
               </form>
 
               <div className="mt-6 flex items-center justify-between text-sm text-slate-400">
-                <span>Ya tienes acceso?</span>
+                <span>{A.haveAccount}</span>
                 <Link href="/login" className="inline-flex items-center gap-2 font-medium text-white transition hover:text-emerald-200">
-                  Ir a login
+                  {A.goLogin}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>

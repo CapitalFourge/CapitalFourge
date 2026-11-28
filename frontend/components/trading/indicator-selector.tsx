@@ -5,6 +5,8 @@ import { Check } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/lib/i18n/provider";
+import { localizeIndicator, localizeIndicatorCategory } from "@/lib/i18n/catalogs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 import { INDICATOR_CATALOG, INDICATOR_CATEGORIES } from "@/lib/indicator-catalog";
@@ -16,6 +18,9 @@ interface IndicatorSelectorProps {
 }
 
 export function IndicatorSelector({ selectedIndicators, onChange, maxIndicators = 6 }: IndicatorSelectorProps) {
+  const { t, locale } = useI18n();
+  const PK = t.pickers;
+  const CATALOG = INDICATOR_CATALOG.map((d) => localizeIndicator(d, locale));
   const [showExamplesFor, setShowExamplesFor] = useState<string | null>(null);
 
   const toggleIndicator = (indicatorId: string) => {
@@ -30,23 +35,23 @@ export function IndicatorSelector({ selectedIndicators, onChange, maxIndicators 
     onChange([...selectedIndicators, indicatorId]);
   };
 
-  const indicator = showExamplesFor ? INDICATOR_CATALOG.find(i => i.id === showExamplesFor) : null;
+  const indicator = showExamplesFor ? CATALOG.find((i) => i.id === showExamplesFor) : null;
 
   return (
     <div className="rounded-xl border border-white/10 bg-slate-950/45 p-4">
       <div className="mb-4">
         <p className="text-sm text-slate-400">
-          Selecciona hasta {maxIndicators} indicadores. Aparecerán en el gráfico de TradingView.
+          {PK.indicatorsIntro(maxIndicators)}
         </p>
       </div>
 
       {INDICATOR_CATEGORIES.map((category) => {
-        const items = INDICATOR_CATALOG.filter((indicator) => indicator.category === category);
+        const items = CATALOG.filter((indicator) => indicator.category === category);
 
         return (
           <section key={category} className="mb-6 last:mb-0">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-semibold uppercase tracking-[0.1em] text-slate-400">{category}</h3>
+              <h3 className="text-sm font-semibold uppercase tracking-[0.1em] text-slate-400">{localizeIndicatorCategory(category, locale)}</h3>
               <span className="text-xs text-slate-500">{items.length} disponibles</span>
             </div>
             <div className="grid gap-3 md:grid-cols-2">
@@ -62,7 +67,7 @@ export function IndicatorSelector({ selectedIndicators, onChange, maxIndicators 
                           {active && (
                             <Badge className="bg-emerald-300 text-slate-950">
                               <Check className="h-3 w-3" />
-                              Activo
+                              {PK.active}
                             </Badge>
                           )}
                         </div>
@@ -74,7 +79,7 @@ export function IndicatorSelector({ selectedIndicators, onChange, maxIndicators 
                           onClick={() => toggleIndicator(indicator.id)}
                           className="text-xs px-2 py-1"
                         >
-                          {active ? "Quitar" : "Seleccionar"}
+                          {active ? PK.remove : PK.select}
                         </Button>
                         <Button
                           variant="ghost"
@@ -82,7 +87,7 @@ export function IndicatorSelector({ selectedIndicators, onChange, maxIndicators 
                           onClick={() => setShowExamplesFor(indicator.id)}
                           className="text-xs px-2 py-1 text-slate-400 hover:text-white"
                         >
-                          Ejemplos
+                          {PK.examples}
                         </Button>
                       </div>
                     </div>
@@ -101,7 +106,7 @@ export function IndicatorSelector({ selectedIndicators, onChange, maxIndicators 
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {indicator?.label} - Ejemplos
+              {indicator?.label} · {PK.examples}
             </DialogTitle>
             <DialogDescription className="whitespace-pre-line">
               {indicator?.examples}

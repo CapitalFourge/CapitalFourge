@@ -1,21 +1,17 @@
 "use client";
 
 import { gql, useQuery } from "@apollo/client";
-import { 
-  ArrowLeft, 
-  Coins, 
-  ExternalLink, 
-  Landmark,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo } from "react";
 
-import { Button as UIButton } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useAuth } from "@/lib/auth/AuthContext";
 import { PublicNav } from "@/components/landing/public-nav";
+import { GlowCard, Magnetic } from "@/components/landing/fx";
+import { ASSET_CLASS_COLORS, assetClassOf, formatDate, formatPct, formatPrice, formatQty, formatUSD, trendClass } from "@/lib/format";
+import { useAuth } from "@/lib/auth/AuthContext";
+import { useT } from "@/lib/i18n/provider";
+import { cn } from "@/lib/utils";
 
 const GET_SHARED_PORTFOLIO = gql`
   query GetSharedPortfolio($slug: String!) {
@@ -72,159 +68,198 @@ interface SharedPortfolio {
   transactions: SharedTransaction[];
 }
 
+const TX_TONE: Record<string, string> = { BUY: "text-gain bg-gain-soft", SELL: "text-loss bg-loss-soft" };
+
 export default function SharedPortfolioPage() {
+  const t = useT();
+  const S = t.share;
   const params = useParams();
   const slug = params.slug as string;
   const { isAuthenticated } = useAuth();
 
-  const { data, loading, error } = useQuery(GET_SHARED_PORTFOLIO, {
-    variables: { slug },
-  });
-
+  const { data, loading, error } = useQuery(GET_SHARED_PORTFOLIO, { variables: { slug } });
   const portfolio = data?.sharedPortfolio as SharedPortfolio | undefined;
 
-  const totalValue = useMemo(() => {
-    if (!portfolio?.positions) return 0;
-    return portfolio.positions.reduce((sum: number, pos: SharedPosition) => sum + (pos.quantity * pos.currentPrice), 0);
+  const rows = useMemo(() => {
+    if (!portfolio?.positions) return [];
+    const total = portfolio.positions.reduce((s, p) => s + p.quantity * (p.currentPrice || p.averagePurchasePrice), 0) || 1;
+    return portfolio.positions
+      .map((p) => {
+        const price = p.currentPrice || p.averagePurchasePrice;
+        const value = p.quantity * price;
+        return { ...p, price, value, weight: (value / total) * 100, pnlPct: p.averagePurchasePrice ? ((price - p.averagePurchasePrice) / p.averagePurchasePrice) * 100 : 0 };
+      })
+      .sort((a, b) => b.value - a.value);
   }, [portfolio]);
-
-  const formatCurrency = (value: number) =>
-    new Intl.NumberFormat("es-ES", {
-      style: "currency",
-      currency: "USD",
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(value);
-
-  if (loading) return (
-    <div className="flex min-h-screen items-center justify-center bg-dashboard">
-      <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-emerald-300"></div>
-    </div>
-  );
-
-  if (error || !portfolio) return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-dashboard p-10 text-center">
-      <h1 className="text-4xl font-bold text-white">404 - Cartera no encontrada</h1>
-      <p className="mt-4 text-slate-400">Este portafolio no existe o ya no es público.</p>
-      <UIButton asChild className="mt-8 rounded-full bg-emerald-300 text-slate-950">
-        <Link href={isAuthenticated ? "/dashboard" : "/"}>Volver al inicio</Link>
-      </UIButton>
-    </div>
-  );
+  const totalValue = rows.reduce((s, r) => s + r.value, 0);
 
   return (
-    <>
-    <PublicNav />
-    <main className="relative min-h-screen bg-dashboard p-6 pb-20 sm:p-10 lg:p-16">
-      <div className="pointer-events-none absolute inset-0 bg-grid opacity-20" />
-      
-      <div className="relative mx-auto max-w-6xl space-y-10">
-        <header className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-          <div className="space-y-2">
-            <Link href="/public-portfolios" className="mb-4 inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white">
-              <ArrowLeft className="h-4 w-4" />
-              Volver al ranking
-            </Link>
-            <h1 className="text-4xl font-semibold tracking-tight text-white sm:text-6xl">
-              {portfolio.name}
-            </h1>
-            <p className="max-w-2xl text-lg text-slate-400">
-              {portfolio.description || "Analizando oportunidades con Capital Fourge Intelligence."}
-            </p>
-          </div>
-          
-          <div className="panel flex flex-col items-center justify-center bg-emerald-300/10 p-8 text-center md:items-end md:text-right">
-            <p className="eyebrow text-emerald-300">Rendimiento neto</p>
-            <p className="mt-2 text-6xl font-black text-emerald-300">
-              {portfolio.performance > 0 ? "+" : ""}{portfolio.performance.toFixed(2)}%
-            </p>
-          </div>
-        </header>
+    <div className="min-h-screen bg-[var(--ink-0)]">
+      <PublicNav />
+      <main className="relative overflow-hidden">
+        <div className="pointer-events-none absolute left-1/2 top-0 h-[460px] w-[900px] -translate-x-1/2 bg-[radial-gradient(closest-side,rgba(217,180,90,0.1),transparent)]" />
+        <div className="relative mx-auto max-w-6xl px-5 pb-24 pt-10 sm:px-8">
+          <Link href="/public-portfolios" className="inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-white">
+            <ArrowLeft className="h-4 w-4" /> {S.backRanking}
+          </Link>
 
-        <section className="grid gap-6 md:grid-cols-3">
-          <div className="metric-tile">
-            <div className="flex items-center justify-between">
-              <p className="eyebrow">Valor en Activos</p>
-              <Landmark className="h-4 w-4 text-slate-500" />
+          {loading && !data ? (
+            <div className="mt-8 space-y-6" aria-busy="true">
+              <div className="skeleton h-12 w-80" />
+              <div className="grid gap-3 sm:grid-cols-3">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="skeleton h-24" />
+                ))}
+              </div>
+              <div className="skeleton h-72" />
             </div>
-            <p className="mt-4 text-4xl font-bold text-white">
-              ${totalValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </p>
-          </div>
-          <div className="metric-tile">
-            <div className="flex items-center justify-between">
-              <p className="eyebrow">Posiciones</p>
-              <Coins className="h-4 w-4 text-slate-500" />
+          ) : error || !portfolio ? (
+            <div className="panel mx-auto mt-16 max-w-md p-10 text-center">
+              <h1 className="text-xl font-semibold text-white">{S.notFoundTitle}</h1>
+              <p className="mt-2 text-sm text-slate-400">{S.notFoundBody}</p>
+              <Link href={isAuthenticated ? "/dashboard" : "/"} className="btn-primary mt-6 h-10">
+                {S.backHome}
+              </Link>
             </div>
-            <p className="mt-4 text-4xl font-bold text-white">{portfolio.positions.length}</p>
-          </div>
-          <Card className="panel border-emerald-300/30 bg-emerald-300/5">
-             <CardContent className="flex h-full flex-col justify-center p-6 text-center">
-                <p className="text-sm font-medium text-emerald-100">¿Quieres estos mismos resultados?</p>
-                <Link href="/register" className="mt-3 text-lg font-bold text-emerald-300 hover:underline">
-                  Crea tu portafolio gratis →
-                </Link>
-             </CardContent>
-          </Card>
-        </section>
+          ) : (
+            <>
+              <header className="mt-6">
+                <h1 className="text-[34px] font-semibold leading-tight tracking-[-0.03em] text-white sm:text-[48px]">{portfolio.name}</h1>
+                <p className="mt-2 max-w-2xl text-[17px] text-slate-400">{portfolio.description || S.defaultDescription}</p>
+              </header>
 
-        <section className="grid gap-10 lg:grid-cols-[1.5fr_1fr]">
-          <div className="space-y-6">
-            <h2 className="text-2xl font-bold text-white">Asignación actual</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {portfolio.positions.map((pos: SharedPosition) => (
-                <div key={pos.symbol} className="panel flex items-center justify-between p-5">
-                  <div>
-                    <span className="text-xl font-bold text-white">{pos.symbol}</span>
-                    <p className="text-xs text-slate-500 uppercase tracking-widest mt-1">Instrumento verificado</p>
+              <section className="mt-8 grid gap-3 sm:grid-cols-3">
+                <GlowCard className="p-5">
+                  <p className="text-xs font-medium text-slate-400">{S.netReturn}</p>
+                  <p className={cn("num mt-2 text-3xl font-semibold tracking-tight", trendClass(portfolio.performance))}>{formatPct(portfolio.performance)}</p>
+                </GlowCard>
+                <GlowCard className="p-5">
+                  <p className="text-xs font-medium text-slate-400">{S.estValue}</p>
+                  <p className="num mt-2 text-3xl font-semibold tracking-tight text-white">{formatUSD(totalValue)}</p>
+                </GlowCard>
+                <GlowCard className="p-5">
+                  <p className="text-xs font-medium text-slate-400">{S.positions}</p>
+                  <p className="num mt-2 text-3xl font-semibold tracking-tight text-white">{portfolio.positions.length}</p>
+                </GlowCard>
+              </section>
+
+              <section className="panel mt-6 overflow-hidden">
+                <div className="panel-header">
+                  <h2 className="text-sm font-medium text-slate-300">{S.positions}</h2>
+                </div>
+                {rows.length === 0 ? (
+                  <div className="px-5 py-12 text-center text-sm text-slate-500">{S.noPositions}</div>
+                ) : (
+                  <div className="overflow-x-auto scrollbar-subtle">
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th>{S.cols.asset}</th>
+                          <th className="text-right">{S.cols.qty}</th>
+                          <th className="text-right">{S.cols.avg}</th>
+                          <th className="text-right">{S.cols.price}</th>
+                          <th className="text-right">{S.cols.value}</th>
+                          <th className="w-36" />
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rows.map((r) => (
+                          <tr key={r.symbol}>
+                            <td>
+                              <div className="flex items-center gap-3">
+                                <span className="h-6 w-1 rounded-full" style={{ background: ASSET_CLASS_COLORS[assetClassOf(r.symbol)] }} aria-hidden />
+                                <span>
+                                  <span className="ticker-sym block text-white">{r.symbol}</span>
+                                  <span className="block text-[11px] text-slate-500">{t.common.assetClass[assetClassOf(r.symbol)]}</span>
+                                </span>
+                              </div>
+                            </td>
+                            <td className="text-right text-slate-300">{formatQty(r.quantity)}</td>
+                            <td className="text-right text-slate-400">{formatPrice(r.averagePurchasePrice)}</td>
+                            <td className="text-right text-slate-200">
+                              {formatPrice(r.price)} <span className={cn("ml-1 text-[11px]", trendClass(r.pnlPct))}>{formatPct(r.pnlPct)}</span>
+                            </td>
+                            <td className="text-right font-medium text-white">{formatUSD(r.value)}</td>
+                            <td>
+                              <div className="flex items-center gap-2">
+                                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.06]">
+                                  <div className="h-full rounded-full bg-[var(--brand)]/70" style={{ width: `${Math.min(100, r.weight)}%` }} />
+                                </div>
+                                <span className="num w-10 text-right text-xs text-slate-400">{r.weight.toFixed(0)}%</span>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
-                  <div className="text-right">
-                    <p className="font-bold text-white">${(pos.quantity * pos.currentPrice).toLocaleString()}</p>
-                    <p className="text-xs text-emerald-300">Market Price: ${pos.currentPrice.toLocaleString()}</p>
+                )}
+              </section>
+
+              <section className="panel mt-6 overflow-hidden">
+                <div className="panel-header">
+                  <h2 className="text-sm font-medium text-slate-300">{S.activity}</h2>
+                </div>
+                {portfolio.transactions.length === 0 ? (
+                  <div className="px-5 py-10 text-center text-sm text-slate-500">{S.noActivity}</div>
+                ) : (
+                  <div className="overflow-x-auto scrollbar-subtle">
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th>{S.cols.date}</th>
+                          <th>{S.cols.type}</th>
+                          <th>{S.cols.asset}</th>
+                          <th className="text-right">{S.cols.qty}</th>
+                          <th className="text-right">{S.cols.price}</th>
+                          <th className="text-right">{S.cols.total}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {[...portfolio.transactions]
+                          .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+                          .slice(0, 12)
+                          .map((tx) => {
+                            const cash = tx.type === "DEPOSIT" || tx.type === "WITHDRAWAL";
+                            return (
+                              <tr key={tx.id}>
+                                <td className="text-xs text-slate-400">{formatDate(tx.timestamp, { day: "2-digit", month: "short", year: "numeric" })}</td>
+                                <td>
+                                  <span className={cn("rounded-md px-2 py-1 text-[11px] font-semibold", TX_TONE[tx.type] ?? "text-sky-300 bg-sky-400/10")}>{t.common.tx[tx.type] ?? tx.type}</span>
+                                </td>
+                                <td className="ticker-sym text-white">{cash ? "USD" : tx.symbol}</td>
+                                <td className="text-right text-slate-300">{cash ? "—" : formatQty(tx.quantity)}</td>
+                                <td className="text-right text-slate-300">{cash ? "—" : formatPrice(tx.price)}</td>
+                                <td className="text-right font-medium text-white">{formatUSD(tx.totalAmount)}</td>
+                              </tr>
+                            );
+                          })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+
+              {!isAuthenticated && (
+                <div className="relative mt-10 overflow-hidden rounded-2xl border border-[var(--brand)]/25 bg-gradient-to-br from-[var(--brand)]/[0.12] via-[var(--ink-1)] to-[var(--ink-1)] p-8">
+                  <div className="relative flex flex-col items-start gap-5 md:flex-row md:items-center md:justify-between">
+                    <div>
+                      <h2 className="text-2xl font-semibold tracking-tight text-white">{S.ctaTitle}</h2>
+                      <p className="mt-2 max-w-lg text-slate-400">{S.ctaBody}</p>
+                    </div>
+                    <Magnetic>
+                      <Link href="/register" className="btn-primary group h-12 shrink-0 px-6 text-[15px]">
+                        {S.ctaButton}
+                        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                      </Link>
+                    </Magnetic>
                   </div>
                 </div>
-              ))}
-            </div>
-          </div>
-
-          <section className="space-y-6">
-            <h2 className="text-2xl font-bold text-white">Movimientos</h2>
-            {portfolio.transactions.length === 0 ? (
-              <div className="panel p-8 text-center text-sm text-slate-400">No hay movimientos públicos.</div>
-            ) : (
-              <div className="panel overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Fecha</TableHead>
-                      <TableHead>Operación</TableHead>
-                      <TableHead>Símbolo</TableHead>
-                      <TableHead className="text-right">Cantidad</TableHead>
-                      <TableHead className="text-right">Precio</TableHead>
-                      <TableHead className="text-right">Total</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {portfolio.transactions.map((transaction: SharedTransaction) => (
-                      <TableRow key={transaction.id}>
-                        <TableCell>{new Date(transaction.timestamp).toLocaleDateString("es-ES")}</TableCell>
-                        <TableCell>
-                          {transaction.type === "BUY" ? "Compra" : transaction.type === "SELL" ? "Venta" : transaction.type}
-                        </TableCell>
-                        <TableCell>{transaction.symbol}</TableCell>
-                        <TableCell className="text-right">{transaction.quantity}</TableCell>
-                        <TableCell className="text-right">{formatCurrency(transaction.price)}</TableCell>
-                        <TableCell className="text-right font-medium">{formatCurrency(transaction.totalAmount)}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </section>
-        </section>
-      </div>
-    </main>
-    </>
+              )}
+            </>
+          )}
+        </div>
+      </main>
+    </div>
   );
 }

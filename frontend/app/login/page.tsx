@@ -11,19 +11,16 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useT } from "@/lib/i18n/provider";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { enterDemo } from "@/lib/mocks";
 
 // El botón de demo se muestra salvo que se desactive explícitamente (NEXT_PUBLIC_DEMO_BUTTON=false).
 const SHOW_DEMO_BUTTON = process.env.NEXT_PUBLIC_DEMO_BUTTON !== "false";
 
-const trustSignals = [
-  "Seguimiento consolidado de caja y posiciones",
-  "Explorador de instrumentos con ejecución contextual",
-  "Workspace sobrio para operar con menos ruido visual",
-];
 
 export default function LoginPage() {
+  const A = useT().auth;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -36,10 +33,10 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await authLogin(email, password);
-      toast.success("Bienvenido de nuevo.");
+      toast.success(A.welcomeBack);
       router.push("/dashboard");
     } catch (err) {
-      toast.error(`Error al iniciar sesión: ${err instanceof Error ? err.message : "Error desconocido"}`);
+      toast.error(A.loginError(err instanceof Error ? err.message : A.unknownError));
     } finally {
       setLoading(false);
     }
@@ -63,17 +60,17 @@ export default function LoginPage() {
             </Link>
 
             <motion.div initial={{ opacity: 0, x: -18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.55 }} className="mt-14 max-w-xl">
-              <p className="eyebrow">Acceso seguro</p>
+              <p className="eyebrow">{A.loginEyebrow}</p>
               <h1 className="mt-4 text-5xl font-semibold tracking-[-0.05em] text-white md:text-6xl">
-                Aprende, practica y domina la inversión con un <span className="text-gradient">workspace sin riesgo</span>.
+                {A.loginHeroA} <span className="text-gradient">{A.loginHeroB}</span>.
               </h1>
               <p className="mt-5 text-base leading-8 text-slate-300">
-                Inicia sesión para continuar en un entorno diseñado para seguimiento patrimonial, lectura táctica y ejecución con menos fricción visual.
+                {A.loginHeroBody}
               </p>
             </motion.div>
 
             <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.1 }} className="grid gap-4">
-              {trustSignals.map((signal) => (
+              {A.loginSignals.map((signal) => (
                 <div key={signal} className="panel-muted flex items-center gap-4 px-5 py-4">
                   <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-300/10 text-emerald-200">
                     <ShieldCheck className="h-5 w-5" />
@@ -90,19 +87,19 @@ export default function LoginPage() {
           <motion.div initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.55, delay: 0.12 }} className="w-full">
             <div className="panel mx-auto max-w-md p-7 sm:p-8">
               <div>
-                <p className="eyebrow">Inicio de sesión</p>
-                <h2 className="mt-3 text-3xl font-semibold tracking-[-0.04em] text-white">Continúa a tu terminal.</h2>
+                <p className="eyebrow">{A.loginKicker}</p>
+                <h2 className="mt-3 text-3xl font-semibold tracking-[-0.04em] text-white">{A.loginTitle}</h2>
                 <p className="mt-3 text-sm leading-7 text-slate-400">
-                  Usa tus credenciales para abrir el workspace financiero.
+                  {A.loginBody}
                 </p>
               </div>
 
               <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
                 <div className="space-y-2">
-                  <label className="text-xs font-medium uppercase tracking-[0.24em] text-slate-400">Correo</label>
+                  <label className="text-xs font-medium uppercase tracking-[0.24em] text-slate-400">{A.email}</label>
                   <Input
                     type="email"
-                    placeholder="analista@firma.com"
+                    placeholder={A.emailPlaceholder}
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
                     className="h-14 rounded-2xl border-white/10 bg-white/[0.04] px-4 text-white placeholder:text-slate-500"
@@ -112,7 +109,7 @@ export default function LoginPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-medium uppercase tracking-[0.24em] text-slate-400">Contraseña</label>
+                  <label className="text-xs font-medium uppercase tracking-[0.24em] text-slate-400">{A.password}</label>
                   <Input
                     type="password"
                     placeholder="••••••••"
@@ -129,14 +126,14 @@ export default function LoginPage() {
                   disabled={loading}
                   className="h-11 w-full rounded-lg bg-[var(--brand)] text-sm font-semibold text-[var(--brand-ink)] hover:brightness-110"
                 >
-                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Ingresar"}
+                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : A.loginButton}
                 </Button>
               </form>
 
               {SHOW_DEMO_BUTTON && (
                 <>
                   <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-[0.12em] text-slate-500">
-                    <span className="h-px flex-1 bg-white/10" /> o <span className="h-px flex-1 bg-white/10" />
+                    <span className="h-px flex-1 bg-white/10" /> {A.or} <span className="h-px flex-1 bg-white/10" />
                   </div>
                   <button
                     type="button"
@@ -148,16 +145,16 @@ export default function LoginPage() {
                     className="flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-white/12 bg-white/[0.03] text-sm font-medium text-slate-200 transition hover:bg-white/[0.06]"
                   >
                     <FlaskConical className="h-4 w-4 text-amber-300" />
-                    Probar la demo sin registrarme
+                    {A.demoButton}
                   </button>
-                  <p className="mt-2 text-center text-[11px] text-slate-500">Datos simulados guardados solo en este navegador.</p>
+                  <p className="mt-2 text-center text-[11px] text-slate-500">{A.demoNote}</p>
                 </>
               )}
 
               <div className="mt-6 flex items-center justify-between text-sm text-slate-400">
-                <span>No tienes cuenta aún?</span>
+                <span>{A.noAccount}</span>
                 <Link href="/register" className="inline-flex items-center gap-2 font-medium text-white transition hover:text-emerald-200">
-                  Crear cuenta
+                  {A.createAccount}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>

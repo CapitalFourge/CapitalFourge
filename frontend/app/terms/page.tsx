@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { LegalLanguageNotice } from "@/components/legal-language-notice";
 import Link from "next/link";
 import { ArrowLeft, FileText } from "lucide-react";
 
@@ -23,6 +24,7 @@ export default function TermsPage() {
             </div>
             <div>
               <p className="eyebrow">Términos y Condiciones</p>
+              <LegalLanguageNotice />
               <h1 className="text-4xl font-semibold tracking-[-0.04em] text-white md:text-5xl">Reglas claras para una comunidad seria.</h1>
             </div>
           </div>

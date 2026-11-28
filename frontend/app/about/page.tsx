@@ -1,226 +1,179 @@
 "use client";
 
-import { motion } from "framer-motion";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, BookOpen, Globe, Shield, Sparkles, Target, Users } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
+import { ArrowRight, BookOpen, Globe, MapPin, Shield, Target, Users } from "lucide-react";
 
-const values = [
-  { icon: Target, title: "Enfoque realista", desc: "Simulamos condiciones reales: spreads, slippage, comisiones, horarios de mercado. Nada de datos perfectos." },
-  { icon: Shield, title: "Integridad primero", desc: "Sin datos fabricados. Sin backtests amañados. Sin promesas de riqueza rápida. Educación honesta." },
-  { icon: BookOpen, title: "Educación accionable", desc: "Conceptos financieros explicados con ejemplos de mercado real. Teoría que se puede aplicar mañana." },
-  { icon: Globe, title: "Cobertura global", desc: "Acciones, crypto, forex, commodities, índices. Un workspace para todo tu universo inversor." },
-  // { icon: BarChart3, title: "Herramientas de grado profesional", desc: "Charting avanzado, indicadores técnicos, métricas fundamentales, dibujo técnico. Sin juguetes." }, // PAUSADO
-  { icon: Users, title: "Comunidad seria", desc: "Espacio para analistas, no para ruido. Comparte estrategias, no señales de telegram." },
-];
+import { PublicNav } from "@/components/landing/public-nav";
+import { GlowCard, Magnetic } from "@/components/landing/fx";
+import { useT } from "@/lib/i18n/provider";
+import { cn } from "@/lib/utils";
 
-const milestones = [
-  { year: "2026", title: "Inicio del proyecto", desc: "Arquitectura base: Spring Boot + Next.js + GraphQL, con precios de mercado de Yahoo Finance." },
-  { year: "2026", title: "Plataforma funcional", desc: "Billetera de práctica, portafolios por estrategia, órdenes límite y ranking público." },
-  // { year: "2025 Q2", title: "Estrategias académicas", desc: "7 estrategias basadas en papers (momentum, mean reversion, pairs, factor, etc.). Backtesting vectorizado." }, // PAUSADO
-  { year: "2026", title: "Nuevo diseño y demo abierta", desc: "Interfaz renovada y una demo que cualquiera puede probar sin registrarse." },
-  { year: "2027 · meta", title: "Primeros clientes", desc: "Apertura a los primeros clientes y a instituciones educativas." },
-];
-
-const team = [
-  { role: "Fundador & Arquitecto", name: "Capital Fourge", desc: "15+ años en mercados, ingeniería de sistemas y cuantitativa. Cree que la educación financiera debe ser rigurosa, accesible y sin humo." },
-];
+const EASE = [0.22, 1, 0.36, 1] as const;
+const PRINCIPLE_ICONS = [Target, Shield, BookOpen, Globe, Users];
 
 export default function AboutPage() {
+  const A = useT().about;
+  const reduce = useReducedMotion();
+  const reveal = (delay = 0) =>
+    reduce
+      ? {}
+      : { initial: { opacity: 0, y: 16 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "-60px" }, transition: { duration: 0.55, ease: EASE, delay } };
+
   return (
-    <main className="relative min-h-screen overflow-hidden bg-dashboard px-4 py-6 sm:px-6 lg:px-8">
-      <div className="pointer-events-none absolute inset-0 bg-grid opacity-25" />
-      <div className="pointer-events-none absolute left-[-4rem] top-24 h-64 w-64 rounded-full bg-emerald-400/16 blur-[120px]" />
-      <div className="pointer-events-none absolute right-0 top-0 h-72 w-72 rounded-full bg-blue-400/14 blur-[140px]" />
+    <div className="min-h-screen bg-[var(--ink-0)]">
+      <PublicNav />
+      <main className="relative overflow-hidden">
+        <div className="pointer-events-none absolute left-1/2 top-0 h-[520px] w-[1000px] -translate-x-1/2 bg-[radial-gradient(closest-side,rgba(217,180,90,0.11),transparent)]" />
+        <div className="pointer-events-none absolute inset-0 bg-grid opacity-50" />
 
-      <div className="relative mx-auto max-w-6xl">
         {/* Hero */}
-        <motion.section initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="mb-16 lg:mb-20">
-          <Link href="/" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-colors mb-8">
-            <ArrowLeft className="h-4 w-4" />
-            Volver al inicio
-          </Link>
+        <section className="relative mx-auto max-w-4xl px-5 pb-20 pt-16 text-center sm:px-8">
+          <motion.p {...reveal(0)} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-xs text-slate-300">
+            <span className="status-dot-live" /> {A.badge}
+          </motion.p>
+          <motion.h1 {...reveal(0.08)} className="mt-6 text-[40px] font-semibold leading-[1.05] tracking-[-0.035em] text-white sm:text-[60px]">
+            {A.titleA}
+            <br />
+            <span className="text-gold">{A.titleB}</span>.
+          </motion.h1>
+          <motion.p {...reveal(0.16)} className="mx-auto mt-6 max-w-2xl text-[17px] leading-relaxed text-slate-400">
+            {A.intro}
+          </motion.p>
+        </section>
 
-          <div className="text-center max-w-3xl mx-auto">
-            <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5, delay: 0.1 }} className="inline-flex items-center justify-center gap-3 rounded-2xl bg-emerald-300/10 border border-emerald-300/20 px-4 py-2 mb-6">
-              <Sparkles className="h-5 w-5 text-emerald-200" />
-              <span className="text-sm font-medium text-emerald-200">En construcción pública desde 2026</span>
+        {/* Principios */}
+        <section className="relative mx-auto max-w-6xl px-5 pb-24 sm:px-8">
+          <motion.div {...reveal()}>
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--brand)]">{A.principlesEyebrow}</p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-[-0.03em] text-white sm:text-[40px]">{A.principlesTitle}</h2>
+          </motion.div>
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {A.principles.map((p, i) => {
+              const Icon = PRINCIPLE_ICONS[i] ?? Target;
+              return (
+                <motion.div key={p.title} {...reveal(i * 0.06)}>
+                  <GlowCard className="h-full p-6">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--brand)]/10 text-[var(--brand)]">
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <h3 className="mt-5 text-lg font-semibold text-white">{p.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-slate-400">{p.desc}</p>
+                  </GlowCard>
+                </motion.div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Hitos */}
+        <section className="relative border-y border-white/[0.06] bg-[var(--ink-1)]">
+          <div className="mx-auto max-w-4xl px-5 py-24 sm:px-8">
+            <motion.div {...reveal()} className="text-center">
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--brand)]">{A.milestonesEyebrow}</p>
+              <h2 className="mt-3 text-3xl font-semibold tracking-[-0.03em] text-white sm:text-[40px]">{A.milestonesTitle}</h2>
             </motion.div>
-
-            <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.2 }} className="text-5xl font-semibold tracking-[-0.05em] text-white md:text-7xl leading-[0.95]">
-              Donde el conocimiento financiero
-              <br />
-              <span className="text-gradient">toma forma</span>.
-            </motion.h1>
-
-            <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.3 }} className="mt-6 max-w-2xl mx-auto text-lg leading-8 text-slate-300">
-              Capital Fourge nace de una idea simple: aprender a invertir no debería ser un casino.
-              Construimos la plataforma que nos hubiera gustado tener al empezar: datos reales, herramientas serias,
-              y una comunidad que valora el proceso sobre el resultado.
-            </motion.p>
+            <ol className="relative mt-14 space-y-8 border-l border-white/10 pl-8">
+              {A.milestones.map((m, i) => {
+                const future = i === A.milestones.length - 1;
+                return (
+                  <motion.li key={`${m.year}-${m.title}`} {...reveal(i * 0.08)} className="relative">
+                    <span
+                      className={cn(
+                        "absolute -left-[41px] top-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-[var(--ink-1)]",
+                        future ? "bg-white/20" : "bg-[var(--brand)] shadow-[0_0_14px_rgba(217,180,90,0.6)]"
+                      )}
+                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="num font-mono text-sm font-semibold text-[var(--brand-hi)]">{m.year}</span>
+                      {future && <span className="chip">{A.upcoming}</span>}
+                    </div>
+                    <h3 className="mt-1 text-lg font-semibold text-white">{m.title}</h3>
+                    <p className="mt-1 text-sm leading-relaxed text-slate-400">{m.desc}</p>
+                  </motion.li>
+                );
+              })}
+            </ol>
           </div>
-        </motion.section>
+        </section>
 
-        {/* Values */}
-        <motion.section initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.2 }} className="mb-16 lg:mb-20">
-          <div className="text-center mb-12">
-            <p className="eyebrow mb-2">Principios</p>
-            <h2 className="text-4xl font-semibold tracking-[-0.04em] text-white md:text-5xl">Lo que nos guía.</h2>
-          </div>
-
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {values.map((value, index) => (
-              <motion.article
-                key={value.title}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.3 + index * 0.08 }}
-                className="panel p-6 hover:border-emerald-300/30 transition-colors"
-              >
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/5 text-emerald-200 mb-4">
-                  <value.icon className="h-6 w-6" />
+        {/* Equipo + tecnología */}
+        <section className="relative mx-auto grid max-w-6xl gap-14 px-5 py-24 sm:px-8 lg:grid-cols-2">
+          <motion.div {...reveal()}>
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--brand)]">{A.teamEyebrow}</p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-[-0.03em] text-white sm:text-[36px]">{A.teamTitle}</h2>
+            <GlowCard className="mt-8 p-6">
+              <div className="flex items-center gap-4">
+                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--brand-hi)] to-[var(--brand-lo)] text-sm font-semibold text-[var(--brand-ink)]">CF</span>
+                <div>
+                  <p className="font-semibold text-white">{A.founderRole}</p>
+                  <p className="flex items-center gap-1 text-xs text-slate-500">
+                    <MapPin className="h-3 w-3" /> {A.location}
+                  </p>
                 </div>
-                <h3 className="text-xl font-semibold text-white mb-2">{value.title}</h3>
-                <p className="text-slate-400 leading-7">{value.desc}</p>
-              </motion.article>
-            ))}
-          </div>
-        </motion.section>
-
-        {/* Timeline */}
-        <motion.section initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.3 }} className="mb-16 lg:mb-20">
-          <div className="text-center mb-12">
-            <p className="eyebrow mb-2">Historia</p>
-            <h2 className="text-4xl font-semibold tracking-[-0.04em] text-white md:text-5xl">Hitos del proyecto.</h2>
-          </div>
-
-          <div className="relative">
-            <div className="absolute left-6 top-0 bottom-0 w-0.5 bg-white/10 lg:left-1/2" />
-            {milestones.map((milestone, index) => (
-              <motion.div
-                key={milestone.year}
-                initial={{ opacity: 0, x: index % 2 === 0 ? -30 : 30 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.5, delay: 0.4 + index * 0.1 }}
-                className={`relative mb-10 lg:mb-12 ${index % 2 === 0 ? "lg:pr-20 lg:text-right" : "lg:pl-20 lg:ml-1/2"}`}
-              >
-                <div className="absolute top-2 lg:left-[calc(50%-8px)] w-4 h-4 rounded-full bg-emerald-300 border-4 border-dashboard z-10 lg:-translate-x-1/2" />
-                <div className="panel p-6 relative">
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="text-xs font-mono text-emerald-300">{milestone.year}</span>
-                    <span className="text-xs uppercase tracking-[0.2em] text-slate-500">Hito</span>
-                  </div>
-                  <h3 className="text-xl font-semibold text-white">{milestone.title}</h3>
-                  <p className="mt-2 text-slate-400 leading-7">{milestone.desc}</p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </motion.section>
-
-        {/* Team */}
-        <motion.section initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.4 }} className="mb-16 lg:mb-20">
-          <div className="text-center mb-12">
-            <p className="eyebrow mb-2">Equipo</p>
-            <h2 className="text-4xl font-semibold tracking-[-0.04em] text-white md:text-5xl">Pequeño equipo, ambición grande.</h2>
-          </div>
-
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {team.map((member, index) => (
-              <motion.article
-                key={member.role}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.5 + index * 0.1 }}
-                className="panel p-6"
-              >
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-300/10 text-emerald-200 mb-4">
-                  <ArrowRight className="h-6 w-6 rotate-45" />
-                </div>
-                <p className="text-xs uppercase tracking-[0.2em] text-emerald-200 mb-1">{member.role}</p>
-                <h3 className="text-xl font-semibold text-white mb-2">{member.name}</h3>
-                <p className="text-slate-400 leading-7">{member.desc}</p>
-              </motion.article>
-            ))}
-          </div>
-        </motion.section>
-
-        {/* Tech Stack */}
-        <motion.section initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.5 }} className="mb-16 lg:mb-20">
-          <div className="text-center mb-12">
-            <p className="eyebrow mb-2">Tecnología</p>
-            <h2 className="text-4xl font-semibold tracking-[-0.04em] text-white md:text-5xl">Stack moderno, probado en producción.</h2>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            {[
-              { label: "Frontend", tech: "Next.js 16, React 18, TypeScript, Tailwind v4, Apollo" },
-              { label: "Backend", tech: "Spring Boot 3, Java 17, GraphQL" },
-              { label: "Datos", tech: "PostgreSQL + TimescaleDB, Redis, MongoDB" },
-              { label: "Infra", tech: "Docker, Caddy, Render, Vercel" },
-              { label: "Precios", tech: "Python, FastAPI, gRPC, Yahoo Finance" },
-              { label: "Auth", tech: "JWT y refresh tokens" },
-              { label: "Observabilidad", tech: "Prometheus, Grafana" },
-              { label: "CI/CD", tech: "GitHub Actions" },
-            ].map((item, index) => (
-              <motion.div
-                key={item.label}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: 0.6 + index * 0.05 }}
-                className="panel p-5"
-              >
-                <p className="text-xs uppercase tracking-[0.2em] text-emerald-200 mb-2">{item.label}</p>
-                <p className="text-sm text-slate-300 leading-6">{item.tech}</p>
-              </motion.div>
-            ))}
-          </div>
-        </motion.section>
-
-        {/* Philosophy */}
-        <motion.section initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.6 }} className="mb-16 lg:mb-20">
-          <div className="panel p-8 lg:p-12 relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-emerald-300/5 via-transparent to-blue-400/5" />
-            <div className="relative max-w-3xl">
-              <p className="eyebrow mb-4">Filosofía</p>
-              <h2 className="text-3xl font-semibold tracking-[-0.03em] text-white mb-6 md:text-4xl">
-                &ldquo;El mercado no premia la suerte. Premia el proceso.&rdquo;
-              </h2>
-              <div className="space-y-4 text-slate-300 leading-8">
-                <p>
-                  La mayoría de plataformas te venden el sueño: señales mágicas, copy-trading, &ldquo;pasivo&rdquo; que no lo es.
-                  Capital Fourge va en dirección opuesta: te damos las herramientas para que <strong className="text-white">tú construyas tu propio proceso</strong>.
-                </p>
-                <p>
-                  Precios reales de mercado y resultados medidos frente a lo que aportaste, no frente a lo que depositaste.
-                  Ganancia no realizada por activo y avisos cuando una posición concentra demasiado riesgo.
-                  Y una comunidad que pregunta &ldquo;¿cuál es tu thesis?&rdquo; en vez de &ldquo;¿qué compro?&rdquo;.
-                </p>
-                <p className="pt-4 border-t border-white/10">
-                  <span className="font-medium text-emerald-200">Sin datos falsos.</span> Sin backtests de marketing.
-                  Sin promesas de rentabilidad. Solo el camino largo, aburrido y rentable de aprender bien.
-                </p>
               </div>
-            </div>
+              <p className="mt-4 text-sm leading-relaxed text-slate-400">{A.founderBio}</p>
+            </GlowCard>
+          </motion.div>
+          <motion.div {...reveal(0.1)}>
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--brand)]">{A.techEyebrow}</p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-[-0.03em] text-white sm:text-[36px]">{A.techTitle}</h2>
+            <dl className="mt-8 divide-y divide-white/[0.06] overflow-hidden rounded-xl border border-white/[0.07] bg-[var(--ink-1)]">
+              {A.tech.map((row) => (
+                <div key={row.label} className="flex flex-col gap-1 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <dt className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-500">{row.label}</dt>
+                  <dd className="text-sm text-slate-200">{row.tech}</dd>
+                </div>
+              ))}
+            </dl>
+          </motion.div>
+        </section>
+
+        {/* Filosofía */}
+        <section className="relative border-t border-white/[0.06]">
+          <div className="mx-auto max-w-3xl px-5 py-24 text-center sm:px-8">
+            <motion.div {...reveal()}>
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--brand)]">{A.philosophyEyebrow}</p>
+              <blockquote className="mt-5 text-[28px] font-semibold leading-tight tracking-[-0.02em] text-white sm:text-[40px]">
+                “<span className="text-gold">{A.quote}</span>”
+              </blockquote>
+              <div className="mx-auto mt-8 max-w-2xl space-y-4 text-left text-[16px] leading-relaxed text-slate-400">
+                <p>{A.philosophyA}</p>
+                <p>
+                  {A.philosophyB} <strong className="text-white">{A.philosophyStrong}</strong>.
+                </p>
+                <ul className="space-y-2">
+                  {A.philosophyPoints.map((point) => (
+                    <li key={point} className="flex items-start gap-3">
+                      <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--brand)]" />
+                      {point}
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-slate-300">{A.philosophyEnd}</p>
+              </div>
+            </motion.div>
           </div>
-        </motion.section>
+        </section>
 
         {/* CTA */}
-        <motion.section initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.7 }} className="text-center">
-          <p className="eyebrow mb-4">¿Listo para empezar?</p>
-          <h2 className="text-3xl font-semibold tracking-[-0.04em] text-white mb-6 md:text-4xl">
-            Empieza hoy a construir tu propio proceso de inversión.
-          </h2>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link href="/register" className="w-full sm:w-auto animate-sheen rounded-full bg-emerald-300 px-8 py-4 text-base font-semibold text-slate-950 hover:bg-emerald-200 transition-colors">
-              Crear cuenta gratis
-              <ArrowRight className="inline h-5 w-5 ml-2" />
-            </Link>
-            {/* <Link href="/strategies" className="w-full sm:w-auto rounded-full border border-white/12 bg-white/[0.03] px-8 py-4 text-base font-medium text-white hover:bg-white/[0.08] transition-colors">
-              Ver estrategias
-            </Link> */}
+        <section className="relative mx-auto max-w-6xl px-5 pb-24 sm:px-8">
+          <div className="relative overflow-hidden rounded-2xl border border-[var(--brand)]/25 bg-gradient-to-br from-[var(--brand)]/[0.12] via-[var(--ink-1)] to-[var(--ink-1)] p-8 sm:p-12">
+            <div className="relative flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
+              <div>
+                <p className="text-sm text-[var(--brand-hi)]">{A.ctaEyebrow}</p>
+                <h2 className="mt-2 max-w-xl text-2xl font-semibold tracking-tight text-white sm:text-3xl">{A.ctaTitle}</h2>
+              </div>
+              <Magnetic>
+                <Link href="/register" className="btn-primary group h-12 shrink-0 px-6 text-[15px]">
+                  {A.ctaButton}
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                </Link>
+              </Magnetic>
+            </div>
           </div>
-        </motion.section>
-      </div>
-    </main>
+        </section>
+      </main>
+    </div>
   );
 }

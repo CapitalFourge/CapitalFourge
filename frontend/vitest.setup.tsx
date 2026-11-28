@@ -71,9 +71,18 @@ vi.mock('framer-motion', async () => {
       return cache.get(tag);
     },
   });
+  const mv = (v: unknown) => ({ get: () => v, set: () => {}, on: () => () => {} });
   return {
     motion,
     AnimatePresence: ({ children }: { children: React.ReactNode }) => React.createElement(React.Fragment, null, children),
+    useReducedMotion: () => true,
+    useMotionValue: (v: unknown) => mv(v),
+    useSpring: (v: unknown) => v,
+    useTransform: () => mv(0),
+    useMotionTemplate: () => "",
+    useScroll: () => ({ scrollY: mv(0), scrollYProgress: mv(0) }),
+    useInView: () => true,
+    animate: () => ({ stop: () => {} }),
   };
 });
 

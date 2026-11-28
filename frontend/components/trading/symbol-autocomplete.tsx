@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { useQuery, gql } from "@apollo/client";
 import { Input } from "@/components/ui/input";
 import { Search, Loader2 } from "lucide-react";
+import { useT } from "@/lib/i18n/provider";
 
 const SEARCH_SYMBOLS_QUERY = gql`
     query SearchSymbols($query: String!, $limit: Int!) {
@@ -33,11 +34,12 @@ interface SymbolAutocompleteProps {
 export function SymbolAutocomplete({
     value,
     onChange,
-    placeholder = "Buscar activo...",
+    placeholder,
     disabled = false,
     className = "",
     inputClassName = ""
 }: SymbolAutocompleteProps) {
+    const PK = useT().pickers;
     const [query, setQuery] = useState(value);
     const [showSuggestions, setShowSuggestions] = useState(false);
     const [selectedIndex, setSelectedIndex] = useState(-1);
@@ -115,7 +117,7 @@ export function SymbolAutocomplete({
                 <Input
                     ref={inputRef}
                     type="text"
-                    placeholder={placeholder}
+                    placeholder={placeholder ?? PK.searchAsset}
                     value={value}
                     onChange={handleInputChange}
                     onFocus={() => setShowSuggestions(true)}

@@ -2,7 +2,8 @@
 //
 // Se activa de dos formas:
 //   1. NEXT_PUBLIC_USE_MOCKS=true  (ej. `pnpm dev:mock`) => toda la app usa datos simulados.
-//   2. Botón "Probar la demo" del login => guarda `cf_demo=1` en localStorage solo para ese navegador.
+//   2. NEXT_PUBLIC_DEMO_BUTTON=true + botón "Probar la demo" => guarda `cf_demo=1` en localStorage.
+//   En producción (sin esas variables) el demo no existe.
 //
 // En modo demo ninguna petición sale al backend: GraphQL se ejecuta en el navegador
 // contra una copia del esquema real y las rutas REST (auth, health) se responden aquí.
@@ -13,18 +14,9 @@ import { buildSchema, execute, type GraphQLSchema } from "graphql";
 import { backendSchemaSDL, mockSchemaExtensions } from "./schema";
 import { makeDemoToken, restUser, rootValue } from "./resolvers";
 import * as store from "./store";
+import { DEMO_FLAG, isDemoMode } from "./flags";
 
-const DEMO_FLAG = "cf_demo";
-
-export function isDemoMode(): boolean {
-  if (process.env.NEXT_PUBLIC_USE_MOCKS === "true") return true;
-  if (typeof window === "undefined") return false;
-  try {
-    return window.localStorage.getItem(DEMO_FLAG) === "1";
-  } catch {
-    return false;
-  }
-}
+export { exitDemo, isDemoMode } from "./flags";
 
 /** Activa el demo en este navegador e inicia sesión con el usuario simulado. */
 export function enterDemo() {
@@ -33,16 +25,6 @@ export function enterDemo() {
   const token = makeDemoToken();
   window.localStorage.setItem("access_token", token);
   window.localStorage.setItem("user", JSON.stringify(restUser()));
-}
-
-export function exitDemo() {
-  try {
-    window.localStorage.removeItem(DEMO_FLAG);
-    window.localStorage.removeItem("access_token");
-    window.localStorage.removeItem("user");
-  } catch {
-    /* nada que limpiar */
-  }
 }
 
 export { resetDemo } from "./store";

@@ -31,7 +31,7 @@ import { HealthGate } from "@/components/health/HealthGate";
 import { CommandPalette, useCommandPaletteHotkey } from "@/components/shell/command-palette";
 import { TickerTape } from "@/components/shell/ticker-tape";
 import { MarketStatus } from "@/components/shell/market-status";
-import { exitDemo, isDemoMode, resetDemo } from "@/lib/mocks";
+import { exitDemo, isDemoMode, loadMocks } from "@/lib/mocks/flags";
 
 type NavKey = "dashboard" | "portfolios" | "markets" | "transactions" | "ranking" | "settings" | "admin";
 type NavItem = { href: string; key: NavKey; icon: React.ComponentType<{ className?: string }> };
@@ -137,8 +137,10 @@ function DemoCard() {
           <button
             type="button"
             onClick={() => {
-              resetDemo();
-              window.location.reload();
+              loadMocks().then((m) => {
+                m.resetDemo();
+                window.location.reload();
+              });
             }}
             className="flex-1 rounded-md bg-amber-300 px-2 py-1 text-[11px] font-semibold text-amber-950"
           >

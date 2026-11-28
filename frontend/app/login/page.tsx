@@ -13,10 +13,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useT } from "@/lib/i18n/provider";
 import { useAuth } from "@/lib/auth/AuthContext";
-import { enterDemo } from "@/lib/mocks";
+import { DEMO_AVAILABLE, loadMocks } from "@/lib/mocks/flags";
 
-// El botón de demo se muestra salvo que se desactive explícitamente (NEXT_PUBLIC_DEMO_BUTTON=false).
-const SHOW_DEMO_BUTTON = process.env.NEXT_PUBLIC_DEMO_BUTTON !== "false";
+const SHOW_DEMO_BUTTON = DEMO_AVAILABLE;
 
 
 export default function LoginPage() {
@@ -138,9 +137,11 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      enterDemo();
-                      // Recarga completa: Apollo se vuelve a crear apuntando a los datos simulados.
-                      window.location.assign("/dashboard");
+                      loadMocks().then((m) => {
+                        m.enterDemo();
+                        // Recarga completa: Apollo se vuelve a crear apuntando a los datos simulados.
+                        window.location.assign("/dashboard");
+                      });
                     }}
                     className="flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-white/12 bg-white/[0.03] text-sm font-medium text-slate-200 transition hover:bg-white/[0.06]"
                   >

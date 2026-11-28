@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { useIsClient } from "@/lib/use-client";
 import { useT } from "@/lib/i18n/provider";
 import { Loader2, CheckCircle, AlertCircle, Clock, ChevronDown, ChevronUp } from "lucide-react";
+import { demoReady } from "@/lib/mocks/flags";
 
 interface HealthCheck {
   status: "UP" | "DOWN";
@@ -14,6 +15,7 @@ interface HealthCheck {
 
 // Async function OUTSIDE component
 async function doHealthCheck(): Promise<HealthCheck> {
+  await demoReady();
   const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL!;
   const response = await fetch(`${baseUrl}/actuator/health`, {
     method: "GET",

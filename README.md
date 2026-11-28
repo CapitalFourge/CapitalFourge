@@ -84,7 +84,7 @@ cd frontend
 pnpm dev:mock          # http://localhost:3000, every request is answered by the mocks
 ```
 
-Visitors can also use the **"Probar la demo sin registrarme"** button on `/login` (hide it with `NEXT_PUBLIC_DEMO_BUTTON=false`).
+The demo is **off in production** by default. To show the **"Probar la demo"** button on `/login` and the landing (e.g. in a preview deployment), set `NEXT_PUBLIC_DEMO_BUTTON=true`.
 
 - GraphQL runs in the browser against a copy of the backend schema (`frontend/lib/mocks/schema.ts`; regenerate it when `schema.graphqls` changes).
 - State (wallet, portfolios, trades, limit orders that fill automatically, leaderboard, admin) lives in `localStorage`; the sidebar has a "Reiniciar datos de prueba" button.

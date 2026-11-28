@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { demoReady } from "@/lib/mocks/flags";
 
 interface HealthStatus {
   status: 'UP' | 'DOWN' | 'UNKNOWN';
@@ -20,6 +21,7 @@ export function useHealthCheck() {
 
   // Async function OUTSIDE useCallback
   async function doHealthCheck() {
+    await demoReady();
     const apiUrl = process.env.NEXT_PUBLIC_API_BASE_URL!;
     const response = await fetch(`${apiUrl}/actuator/health/readiness`, {
       method: 'GET',

@@ -1,6 +1,6 @@
 "use client";
 
-import "@/lib/mocks"; // instala el mock REST antes de validar la sesión cuando el modo demo está activo
+import { demoReady } from "@/lib/mocks/flags";
 import { createContext, useContext, useEffect, useState, useCallback, useRef, ReactNode } from "react";
 
 interface User {
@@ -221,6 +221,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let isCancelled = false;
 
     const validate = async () => {
+      // En modo demo, el mock REST debe estar instalado antes de la primera petición.
+      await demoReady();
       if (!accessTokenRef.current || !userRef.current) {
         setValidating(false);
         return;

@@ -1,10 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
-import { ApolloClient, InMemoryCache, createHttpLink, TypePolicies } from "@apollo/client";
+import { ApolloClient, ApolloLink, InMemoryCache, Observable, createHttpLink, TypePolicies } from "@apollo/client";
 import { setContext } from "@apollo/client/link/context";
 import { setAuthCookie } from "@/lib/auth-cookie";
-import { createMockLink, isDemoMode } from "@/lib/mocks";
+import { isDemoMode, loadMocks } from "@/lib/mocks/flags";
 
 const getGraphQLUri = () => {
   if (typeof window !== "undefined") {
@@ -85,9 +85,30 @@ export const typePolicies: TypePolicies = {
   },
 };
 
+/** Link del modo demo: descarga los mocks en la primera operación (no pesan en producción). */
+function lazyMockLink() {
+  let link: Promise<ApolloLink> | null = null;
+  return new ApolloLink(
+    (operation) =>
+      new Observable((observer) => {
+        let sub: { unsubscribe(): void } | undefined;
+        let closed = false;
+        (link ??= loadMocks().then((m) => m.createMockLink()))
+          .then((l) => {
+            if (!closed) sub = l.request(operation)?.subscribe(observer);
+          })
+          .catch((e) => observer.error(e));
+        return () => {
+          closed = true;
+          sub?.unsubscribe();
+        };
+      })
+  );
+}
+
 export function makeClient() {
   return new ApolloClient({
-    link: isDemoMode() ? createMockLink() : authLink.concat(httpLink),
+    link: isDemoMode() ? lazyMockLink() : authLink.concat(httpLink),
     cache: new InMemoryCache({
       typePolicies,
     }),

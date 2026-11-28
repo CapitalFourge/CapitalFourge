@@ -56,7 +56,7 @@ export function Footer() {
               <ByFourge size={11} />
             </Link>
             <p className="mt-5 max-w-xs text-sm leading-relaxed text-slate-400">
-              La primera app de Fourge: un simulador para aprender, practicar y dominar la inversión con dinero ficticio y precios reales.
+              La plataforma para aprender a invertir y poner a prueba tus habilidades con dinero ficticio y precios reales.
             </p>
             <div className="mt-6 flex gap-2">
               {SOCIAL.map(({ Icon, href, label }) => (
@@ -98,14 +98,14 @@ export function Footer() {
                 <span className="inline-block h-2 w-2 rounded-full bg-[var(--brand)]" /> Precios de Yahoo Finance
               </li>
               <li className="flex items-center gap-2.5 text-slate-400">
-                <MapPin className="h-3.5 w-3.5" /> Buenos Aires, Argentina
+                <MapPin className="h-3.5 w-3.5" /> Barranquilla, Colombia
               </li>
             </ul>
           </div>
         </div>
 
         <div className="mt-14 flex flex-col items-center justify-between gap-3 border-t border-white/[0.07] py-6 text-xs text-slate-500 sm:flex-row">
-          <p>© {new Date().getFullYear()} Capital Fourge · Un producto de Fourge. Todos los derechos reservados.</p>
+          <p>© {new Date().getFullYear()} Capital Fourge. Todos los derechos reservados.</p>
           <p className="font-mono uppercase tracking-[0.14em]">Where financial knowledge takes shape</p>
         </div>
       </div>

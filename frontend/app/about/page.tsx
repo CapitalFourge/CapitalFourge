@@ -14,15 +14,15 @@ const values = [
 ];
 
 const milestones = [
-  { year: "2024", title: "Inicio del proyecto", desc: "Arquitectura base: Spring Boot + Next.js + GraphQL. Paper trading con Alpaca/Alpaca." },
-  { year: "2025 Q1", title: "Lanzamiento alfa", desc: "Primeros usuarios reales. Feedback loop semanal. Corrección de fricciones UX críticas." },
+  { year: "2026", title: "Inicio del proyecto", desc: "Arquitectura base: Spring Boot + Next.js + GraphQL, con precios de mercado de Yahoo Finance." },
+  { year: "2026", title: "Plataforma funcional", desc: "Billetera de práctica, portafolios por estrategia, órdenes límite y ranking público." },
   // { year: "2025 Q2", title: "Estrategias académicas", desc: "7 estrategias basadas en papers (momentum, mean reversion, pairs, factor, etc.). Backtesting vectorizado." }, // PAUSADO
-  { year: "2025 Q3", title: "Dashboard institucional", desc: "Multi-portfolio, risk metrics, attribution, reporting automatizado. Preparación para beta pública." },
-  { year: "2025 Q4", title: "Beta pública + API", desc: "Registro abierto. API para integraciones. Programa de partners educativos." },
+  { year: "2026", title: "Nuevo diseño y demo abierta", desc: "Interfaz renovada y una demo que cualquiera puede probar sin registrarse." },
+  { year: "2027 · meta", title: "Primeros clientes", desc: "Apertura a los primeros clientes y a instituciones educativas." },
 ];
 
 const team = [
-  { role: "Fundador & Arquitecto", name: "Capital Fourge", desc: "15+ años en mercados, ingeniería de sistemas y cuantitativa. Ex-fundador fintech. Cree que la educación financiera debe ser rigurosa, accesible y sin humo." },
+  { role: "Fundador & Arquitecto", name: "Capital Fourge", desc: "15+ años en mercados, ingeniería de sistemas y cuantitativa. Cree que la educación financiera debe ser rigurosa, accesible y sin humo." },
 ];
 
 export default function AboutPage() {
@@ -43,7 +43,7 @@ export default function AboutPage() {
           <div className="text-center max-w-3xl mx-auto">
             <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5, delay: 0.1 }} className="inline-flex items-center justify-center gap-3 rounded-2xl bg-emerald-300/10 border border-emerald-300/20 px-4 py-2 mb-6">
               <Sparkles className="h-5 w-5 text-emerald-200" />
-              <span className="text-sm font-medium text-emerald-200">En construcción pública desde 2024</span>
+              <span className="text-sm font-medium text-emerald-200">En construcción pública desde 2026</span>
             </motion.div>
 
             <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.2 }} className="text-5xl font-semibold tracking-[-0.05em] text-white md:text-7xl leading-[0.95]">
@@ -153,14 +153,14 @@ export default function AboutPage() {
 
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {[
-              { label: "Frontend", tech: "Next.js 16, React 19, TypeScript, Tailwind v4" },
-              { label: "Backend", tech: "Spring Boot 3, Java 21, GraphQL, WebSocket" },
-              { label: "Data", tech: "PostgreSQL, Redis, TimescaleDB, Apache Kafka" },
-              { label: "Infra", tech: "Docker, Kubernetes, Render, Railway, Vercel" },
-              { label: "ML/Quant", tech: "Python, Pandas, NumPy, scikit-learn, Kronos" },
-              { label: "Auth", tech: "JWT, Refresh tokens, bcrypt, OAuth2 (pendiente)" },
-              { label: "Observabilidad", tech: "OpenTelemetry, Grafana, Loki, Tempo" },
-              { label: "CI/CD", tech: "GitHub Actions, Docker Buildx, Trivy, Renovate" },
+              { label: "Frontend", tech: "Next.js 16, React 18, TypeScript, Tailwind v4, Apollo" },
+              { label: "Backend", tech: "Spring Boot 3, Java 17, GraphQL" },
+              { label: "Datos", tech: "PostgreSQL + TimescaleDB, Redis, MongoDB" },
+              { label: "Infra", tech: "Docker, Caddy, Render, Vercel" },
+              { label: "Precios", tech: "Python, FastAPI, gRPC, Yahoo Finance" },
+              { label: "Auth", tech: "JWT y refresh tokens" },
+              { label: "Observabilidad", tech: "Prometheus, Grafana" },
+              { label: "CI/CD", tech: "GitHub Actions" },
             ].map((item, index) => (
               <motion.div
                 key={item.label}
@@ -191,8 +191,8 @@ export default function AboutPage() {
                   Capital Fourge va en dirección opuesta: te damos las herramientas para que <strong className="text-white">tú construyas tu propio proceso</strong>.
                 </p>
                 <p>
-                  Datos limpios. Backtesting honesto (sin look-ahead bias, sin survivorship bias).
-                  Métricas de riesgo reales (VaR, CVaR, drawdown path-dependent).
+                  Precios reales de mercado y resultados medidos frente a lo que aportaste, no frente a lo que depositaste.
+                  Ganancia no realizada por activo y avisos cuando una posición concentra demasiado riesgo.
                   Y una comunidad que pregunta &ldquo;¿cuál es tu thesis?&rdquo; en vez de &ldquo;¿qué compro?&rdquo;.
                 </p>
                 <p className="pt-4 border-t border-white/10">
@@ -208,7 +208,7 @@ export default function AboutPage() {
         <motion.section initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.7 }} className="text-center">
           <p className="eyebrow mb-4">¿Listo para empezar?</p>
           <h2 className="text-3xl font-semibold tracking-[-0.04em] text-white mb-6 md:text-4xl">
-            Únete a miles de analistas construyendo su edge.
+            Empieza hoy a construir tu propio proceso de inversión.
           </h2>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link href="/register" className="w-full sm:w-auto animate-sheen rounded-full bg-emerald-300 px-8 py-4 text-base font-semibold text-slate-950 hover:bg-emerald-200 transition-colors">

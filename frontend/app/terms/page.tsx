@@ -112,7 +112,7 @@ export default function TermsPage() {
           <section>
             <h2 className="text-xl font-semibold text-white mb-4">9. Ley aplicable y jurisdicción</h2>
             <p className="text-slate-300 leading-7">
-              Estos términos se rigen por la ley de la República Argentina. Controversias se someten a los tribunales ordinarios de la Ciudad Autónoma de Buenos Aires, sin perjuicio de los derechos del consumidor en su domicilio (UE, Argentina, etc.).
+              Estos términos se rigen por las leyes de la República de Colombia. Las controversias se someterán a los jueces competentes de Barranquilla, sin perjuicio de los derechos que la ley del consumidor otorgue en el país de residencia del usuario.
             </p>
           </section>
 
@@ -122,7 +122,7 @@ export default function TermsPage() {
               Podemos modificar estos términos. Notificaremos cambios materiales con 30 días de antelación por email y banner en la plataforma. El uso continuado implica aceptación.
             </p>
             <p className="text-slate-300 leading-7">
-              Última actualización: <time dateTime="2025-07-29">29 de julio de 2025</time>.
+              Última actualización: <time dateTime="2026-11-27">27 de noviembre de 2026</time>.
             </p>
           </section>
 

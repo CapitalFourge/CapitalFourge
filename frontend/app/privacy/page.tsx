@@ -32,7 +32,7 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-xl font-semibold text-white mb-4">1. Responsable del tratamiento</h2>
             <p className="text-slate-300 leading-7">
-              Capital Fourge (en adelante, &ldquo;la Plataforma&rdquo;), con domicilio en Buenos Aires, Argentina,
+              Capital Fourge (en adelante, &ldquo;la Plataforma&rdquo;), con domicilio en Barranquilla, Colombia,
               correo de contacto: <a href="mailto:hola@capitalfourge.com" className="text-emerald-200 hover:underline">hola@capitalfourge.com</a>.
             </p>
           </section>
@@ -83,7 +83,7 @@ export default function PrivacyPage() {
               <li>Acceso, rectificación, supresión, limitación, portabilidad.</li>
               <li>Oposición al tratamiento basado en interés legítimo.</li>
               <li>Retirar consentimiento (analítica) en cualquier momento.</li>
-              <li>Reclamación ante autoridad de control (AAIP en Argentina, AEPD en España).</li>
+              <li>Reclamación ante la Superintendencia de Industria y Comercio (SIC) de Colombia, según la Ley 1581 de 2012.</li>
             </ul>
             <p className="mt-3 text-slate-300">Ejercicio: escribe a <a href="mailto:hola@capitalfourge.com" className="text-emerald-200 hover:underline">hola@capitalfourge.com</a> con asunto &ldquo;Derechos ARCO / GDPR&rdquo;.</p>
           </section>
@@ -109,7 +109,7 @@ export default function PrivacyPage() {
             <h2 className="text-xl font-semibold text-white mb-4">9. Cambios en esta política</h2>
             <p className="text-slate-300 leading-7">
               Notificaremos cambios materiales por email y/o banner en la plataforma con 30 días de antelación.
-              Última actualización: <time dateTime="2025-07-29">29 de julio de 2025</time>.
+              Última actualización: <time dateTime="2026-11-27">27 de noviembre de 2026</time>.
             </p>
           </section>
 

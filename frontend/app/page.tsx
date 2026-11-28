@@ -13,16 +13,18 @@ import { PublicNav } from "@/components/landing/public-nav";
 import { CurrencyMatrix, GlowCard, Magnetic, ScrollCue, ScrollProgress } from "@/components/landing/fx";
 import { HowItWorks } from "@/components/landing/how-it-works";
 import { ASSET_CLASS_COLORS, formatUSD } from "@/lib/format";
-import { enterDemo } from "@/lib/mocks";
+import { DEMO_AVAILABLE, loadMocks } from "@/lib/mocks/flags";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/provider";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
-const SHOW_DEMO = process.env.NEXT_PUBLIC_DEMO_BUTTON !== "false";
+const SHOW_DEMO = DEMO_AVAILABLE;
 
 function startDemo() {
-  enterDemo();
-  window.location.assign("/dashboard");
+  loadMocks().then((m) => {
+    m.enterDemo();
+    window.location.assign("/dashboard");
+  });
 }
 
 /** Aparece una sola vez al entrar en pantalla. */
@@ -94,9 +96,8 @@ const LEADERS = [
   { name: "Cuantitativo Balanceado", tags: "SPY · QQQ · GC=F", perf: -0.72 },
 ];
 
-export default function Home() {
-  const t = useT();
-  const L = t.landing;
+/** Palabra que rota en el titular. Tiene su propio estado para no volver a renderizar toda la landing. */
+function RotatingWord({ words }: { words: readonly string[] }) {
   const reduce = useReducedMotion();
   const [word, setWord] = useState(0);
   useEffect(() => {
@@ -104,6 +105,29 @@ export default function Home() {
     const t = setInterval(() => setWord((w) => (w + 1) % WORDS.length), 2200);
     return () => clearInterval(t);
   }, [reduce]);
+  return (
+    <span className="relative block h-[1.12em] overflow-hidden">
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={words[word]}
+          initial={reduce ? false : { y: "105%" }}
+          animate={{ y: "0%" }}
+          exit={{ y: "-105%" }}
+          transition={{ duration: 0.38, ease: EASE }}
+          className="block pb-[0.08em]"
+          style={{ color: WORDS[word].color }}
+        >
+          {words[word]}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
+}
+
+export default function Home() {
+  const t = useT();
+  const L = t.landing;
+  const reduce = useReducedMotion();
 
   // Foco de luz del hero que sigue al cursor.
   const px = useMotionValue(70);
@@ -118,8 +142,6 @@ export default function Home() {
     py.set(((e.clientY - r.top) / r.height) * 100);
   };
 
-  const enter = (delay: number) =>
-    reduce ? {} : { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.6, ease: EASE, delay } };
 
   return (
     <main className="relative overflow-x-clip bg-[var(--ink-0)]">
@@ -134,32 +156,18 @@ export default function Home() {
         <MarketBackdrop />
         <div className="relative mx-auto grid w-full max-w-6xl items-center gap-16 px-5 pb-32 pt-14 sm:px-8 lg:grid-cols-[1fr_1.05fr] lg:pb-36 lg:pt-20">
           <div>
-            <motion.p {...enter(0)} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-xs text-slate-300">
+            <p className="rise inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-xs text-slate-300" style={{ animationDelay: "0s" }}>
               <span className="status-dot-live" /> {L.badge}
-            </motion.p>
-            <motion.h1 {...enter(0.08)} className="mt-6 text-[40px] font-semibold leading-[1.06] tracking-[-0.035em] text-white sm:text-[56px]">
+            </p>
+            <h1 className="rise rise-text mt-6 text-[40px] font-semibold leading-[1.06] tracking-[-0.035em] text-white sm:text-[56px]" style={{ animationDelay: "0.08s" }}>
               {L.heroA}{" "}
-              <span className="relative block h-[1.12em] overflow-hidden">
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.span
-                    key={L.words[word]}
-                    initial={reduce ? false : { y: "105%" }}
-                    animate={{ y: "0%" }}
-                    exit={{ y: "-105%" }}
-                    transition={{ duration: 0.38, ease: EASE }}
-                    className="block pb-[0.08em]"
-                    style={{ color: WORDS[word].color }}
-                  >
-                    {L.words[word]}
-                  </motion.span>
-                </AnimatePresence>
-              </span>
+              <RotatingWord words={L.words} />
               <span className="text-gold">{L.heroB}</span>
-            </motion.h1>
-            <motion.p {...enter(0.16)} className="mt-6 max-w-[34rem] text-[17px] leading-relaxed text-slate-400">
+            </h1>
+            <p className="rise rise-text mt-6 max-w-[34rem] text-[17px] leading-relaxed text-slate-400" style={{ animationDelay: "0.16s" }}>
               {L.heroBody}
-            </motion.p>
-            <motion.div {...enter(0.24)} className="mt-9 flex flex-wrap items-center gap-3">
+            </p>
+            <div className="rise mt-9 flex flex-wrap items-center gap-3" style={{ animationDelay: "0.24s" }}>
               <Magnetic>
               <Link href="/register" className="btn-primary group relative h-12 overflow-hidden px-6 text-[15px] shadow-[0_10px_40px_-10px_rgba(217,180,90,0.55)]">
                 <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
@@ -173,8 +181,8 @@ export default function Home() {
                   {L.ctaDemo}
                 </button>
               )}
-            </motion.div>
-            <motion.dl {...enter(0.32)} className="mt-12 grid max-w-md grid-cols-3 gap-6 border-t border-white/[0.07] pt-6">
+            </div>
+            <dl className="rise mt-12 grid max-w-md grid-cols-3 gap-6 border-t border-white/[0.07] pt-6" style={{ animationDelay: "0.32s" }}>
               {HERO_STATS.map((st, si) => (
                 <div key={si}>
                   <dt className="sr-only">{L.stats[si]}</dt>
@@ -184,16 +192,12 @@ export default function Home() {
                   <dd className="mt-0.5 text-xs text-slate-500">{L.stats[si]}</dd>
                 </div>
               ))}
-            </motion.dl>
+            </dl>
           </div>
 
-          <motion.div
-            initial={reduce ? false : { opacity: 0, y: 30, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.9, ease: EASE, delay: 0.15 }}
-          >
+          <div className="rise rise-lg" style={{ animationDelay: "0.15s" }}>
             <HeroTerminal />
-          </motion.div>
+          </div>
         </div>
         <ScrollCue target="#como-funciona" label={L.scrollCue} />
       </section>

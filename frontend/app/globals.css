@@ -470,7 +470,8 @@
     mask-composite: exclude;
     opacity: 0;
     transition: opacity 300ms ease;
-    animation: spin-angle 4s linear infinite;
+    /* Solo gira cuando se ve (hover): girando oculto repintaba cada tarjeta en cada fotograma */
+    animation: spin-angle 4s linear infinite paused;
   }
 
   .glow-card:hover {
@@ -479,6 +480,7 @@
 
   .glow-card:hover::before {
     opacity: 1;
+    animation-play-state: running;
   }
 
   .text-gold {
@@ -584,5 +586,41 @@
   }
   100% {
     transform: translateX(160%);
+  }
+}
+
+/* Entrada del hero en CSS: se pinta con el HTML, sin esperar a React (mejor LCP).
+   Solo mueve opacidad y transform, que van por el compositor. */
+.rise {
+  animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.rise-lg {
+  animation-duration: 0.9s;
+  animation-name: rise-lg;
+}
+/* Titular y párrafo del hero = elemento LCP: visibles desde el primer pintado, solo se deslizan */
+.rise-text {
+  animation-name: rise-text;
+}
+@keyframes rise-text {
+  from {
+    transform: translateY(14px);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes rise-lg {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none;
   }
 }

@@ -5,7 +5,8 @@
 
 import { MOCK_ASSETS, findAsset, getDailyHistory, getLivePrice, round } from "./market";
 
-const STORAGE_KEY = "cf_demo_state_v1";
+// v2: el usuario demo ya no es ADMIN (el panel de administración es privado).
+const STORAGE_KEY = "cf_demo_state_v2";
 const DAY_MS = 86_400_000;
 
 export const DEMO_USER_ID = "u-demo";
@@ -506,7 +507,7 @@ function seed(): DemoState {
     version: 1,
     seq: 100,
     users: [
-      { id: DEMO_USER_ID, username: "demo", email: "demo@capitalfourge.test", cashBalance: 100_000, lockedBalance: 0, language: "es", role: "ADMIN", active: true, createdAt: tsDaysAgo(210), showWelcome: true },
+      { id: DEMO_USER_ID, username: "demo", email: "demo@capitalfourge.test", cashBalance: 100_000, lockedBalance: 0, language: "es", role: "USER", active: true, createdAt: tsDaysAgo(210), showWelcome: true },
       { id: "u-2", username: "valentina.r", email: "valentina@example.com", cashBalance: 4_200, lockedBalance: 0, language: "es", role: "USER", active: true, createdAt: tsDaysAgo(320), showWelcome: false },
       { id: "u-3", username: "andres_quant", email: "andres@example.com", cashBalance: 12_500, lockedBalance: 0, language: "es", role: "USER", active: true, createdAt: tsDaysAgo(280), showWelcome: false },
       { id: "u-4", username: "laura.inversiones", email: "laura@example.com", cashBalance: 800, lockedBalance: 0, language: "es", role: "USER", active: true, createdAt: tsDaysAgo(190), showWelcome: false },

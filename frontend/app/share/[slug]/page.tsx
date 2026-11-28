@@ -15,6 +15,7 @@ import { Button as UIButton } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useAuth } from "@/lib/auth/AuthContext";
+import { PublicNav } from "@/components/landing/public-nav";
 
 const GET_SHARED_PORTFOLIO = gql`
   query GetSharedPortfolio($slug: String!) {
@@ -112,17 +113,19 @@ export default function SharedPortfolioPage() {
   );
 
   return (
+    <>
+    <PublicNav />
     <main className="relative min-h-screen bg-dashboard p-6 pb-20 sm:p-10 lg:p-16">
       <div className="pointer-events-none absolute inset-0 bg-grid opacity-20" />
       
       <div className="relative mx-auto max-w-6xl space-y-10">
         <header className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div className="space-y-2">
-            <Link href={isAuthenticated ? "/dashboard" : "/"} className="mb-4 inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white">
+            <Link href="/public-portfolios" className="mb-4 inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white">
               <ArrowLeft className="h-4 w-4" />
-              Ver mercado global
+              Volver al ranking
             </Link>
-            <h1 className="text-5xl font-black tracking-tight text-white sm:text-7xl">
+            <h1 className="text-4xl font-semibold tracking-tight text-white sm:text-6xl">
               {portfolio.name}
             </h1>
             <p className="max-w-2xl text-lg text-slate-400">
@@ -222,5 +225,6 @@ export default function SharedPortfolioPage() {
         </section>
       </div>
     </main>
+    </>
   );
 }

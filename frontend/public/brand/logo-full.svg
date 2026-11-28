@@ -50,7 +50,7 @@
       }
 
       .cls-12 {
-        fill: #55b9a5;
+        fill: #e8c770;
       }
 
       .cls-13 {
@@ -70,8 +70,8 @@
       }
     </style>
     <linearGradient id="Degradado_sin_nombre_135" data-name="Degradado sin nombre 135" x1="369.05" y1="161.66" x2="369.05" y2="101.69" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#81c5a8"/>
-      <stop offset=".86" stop-color="#58bbaf"/>
+      <stop offset="0" stop-color="#c99a3c"/>
+      <stop offset=".86" stop-color="#f3dc9b"/>
     </linearGradient>
     <linearGradient id="Degradado_sin_nombre_135-2" data-name="Degradado sin nombre 135" x1="475.2" y1="162.83" x2="475.2" y2="100.52" xlink:href="#Degradado_sin_nombre_135"/>
     <linearGradient id="Degradado_sin_nombre_135-3" data-name="Degradado sin nombre 135" x1="589.1" y1="162.81" x2="589.1" xlink:href="#Degradado_sin_nombre_135"/>

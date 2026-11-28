@@ -177,13 +177,13 @@ export function HealthGate({ children }: { children: ReactNode }) {
 
 function ServiceCheck({ name, status, details }: { name: string; status: "up" | "down" | "checking"; details?: string }) {
   const icons = {
-    up: <CheckCircle className="h-5 w-5 text-emerald-300" />,
+    up: <CheckCircle className="h-5 w-5 text-green-300" />,
     down: <AlertCircle className="h-5 w-5 text-rose-300" />,
     checking: <Clock className="h-5 w-5 text-slate-400 animate-spin" />,
   };
 
   const colors = {
-    up: "text-emerald-300",
+    up: "text-green-300",
     down: "text-rose-300",
     checking: "text-slate-400",
   };

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
+import { ByFourge } from "@/components/brand/by-fourge";
 import { motion } from "framer-motion";
 import { ArrowRight, FlaskConical, Loader2, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -55,7 +56,10 @@ export default function LoginPage() {
         <section className="flex flex-col justify-between border-b border-white/10 p-8 lg:border-b-0 lg:border-r lg:p-12">
           <div>
             <Link href="/" className="inline-flex items-center gap-3">
-              <Logo size="lg" />
+              <span className="flex flex-col items-start gap-2">
+                <Logo size="lg" />
+                <ByFourge size={10} />
+              </span>
             </Link>
 
             <motion.div initial={{ opacity: 0, x: -18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.55 }} className="mt-14 max-w-xl">

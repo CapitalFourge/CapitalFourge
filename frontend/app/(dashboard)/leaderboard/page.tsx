@@ -157,7 +157,7 @@ export default function LeaderboardPage() {
 
                   <div className="text-right hidden sm:block px-6">
                     <p className="text-[10px] uppercase tracking-[0.1em] text-slate-500">Rendimiento</p>
-                    <p className={`text-2xl font-black ${portfolio.performance >= 0 ? "text-emerald-300" : "text-red-400"}`}>
+                    <p className={`text-2xl font-black ${portfolio.performance >= 0 ? "text-green-300" : "text-red-400"}`}>
                       {portfolio.performance >= 0 ? "+" : ""}{portfolio.performance.toFixed(2)}%
                     </p>
                   </div>

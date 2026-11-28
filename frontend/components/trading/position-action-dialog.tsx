@@ -86,11 +86,11 @@ export function PositionActionDialog({
                         <div className="bg-white/5 p-4 rounded-xl border border-white/5 col-span-2 flex justify-between items-center">
                             <div>
                                 <p className="text-[9px] text-slate-500 uppercase tracking-widest font-bold mb-1">Rendimiento_Total</p>
-                                <p className={`text-2xl font-black font-mono italic ${isPositive ? "text-emerald-400" : "text-red-400"}`}>
+                                <p className={`text-2xl font-black font-mono italic ${isPositive ? "text-green-400" : "text-red-400"}`}>
                                     {isPositive ? "+" : ""}{performance.toFixed(2)}%
                                 </p>
                             </div>
-                            {isPositive ? <ArrowUpRight className="text-emerald-400" size={32} /> : <ArrowDownRight className="text-red-400" size={32} />}
+                            {isPositive ? <ArrowUpRight className="text-green-400" size={32} /> : <ArrowDownRight className="text-red-400" size={32} />}
                         </div>
                     </div>
 

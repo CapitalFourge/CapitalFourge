@@ -673,7 +673,7 @@ export function TradeDialog({
             disabled={loading || !portfolios.length}
             className={
               type === "buy"
-                ? "w-full bg-emerald-500 font-semibold text-white hover:bg-emerald-600"
+                ? "w-full bg-green-500 font-semibold text-white hover:bg-green-600"
                 : "w-full bg-rose-500 font-semibold text-white hover:bg-rose-600"
             }
           >

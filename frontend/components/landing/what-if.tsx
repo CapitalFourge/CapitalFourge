@@ -72,7 +72,7 @@ export function WhatIf() {
 
   const fmt = useCallback((n: number) => formatUSD(n), []);
   const up = (data?.pct ?? 0) >= 0;
-  const color = up ? "#3ee0a1" : "#fb7185";
+  const color = up ? "#4fd18b" : "#f2607a";
   const asset = ASSETS.find((a) => a.symbol === symbol)!;
   const period = PERIODS.find((p) => p.id === days)!;
 

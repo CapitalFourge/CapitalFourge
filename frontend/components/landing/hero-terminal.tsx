@@ -92,7 +92,7 @@ export function HeroTerminal() {
   const last = series[series.length - 1];
   const pct = ((last - first) / first) * 100;
   const up = pct >= 0;
-  const color = up ? "#3ee0a1" : "#fb7185";
+  const color = up ? "#4fd18b" : "#f2607a";
 
   const rows = useMemo(() => {
     if (!ready) return HOLDINGS.map((h) => ({ ...h, price: 0, change: 0 }));
@@ -179,7 +179,7 @@ export function HeroTerminal() {
         style={{ rotateX: frameRX, rotateY: frameRY }}
         className="relative overflow-hidden rounded-xl border border-white/10 bg-[var(--ink-1)] shadow-[0_40px_120px_-20px_rgba(0,0,0,0.8)]"
       >
-        <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-emerald-200/40 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-amber-100/40 to-transparent" />
 
         <div className="flex items-center justify-between border-b border-white/[0.07] px-4 py-2.5">
           <div className="flex min-w-0 items-center gap-2">

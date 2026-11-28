@@ -3,6 +3,8 @@
 import { gql, useMutation, useQuery } from "@apollo/client";
 import { Loader2, Users, Database, BarChart3, Shield, Activity, TrendingUp, AlertCircle, CheckCircle, Server } from "lucide-react";
 import { toast } from "sonner";
+import Link from "next/link";
+import { Lock } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -103,7 +105,7 @@ interface Asset {
   category: string;
 }
 
-export default function AdminPage() {
+function AdminPanel() {
   const { data: usersData, loading: usersLoading, error: usersError, refetch: refetchUsers } = useQuery(ADMIN_USERS_QUERY, {
     fetchPolicy: "network-only",
   });
@@ -335,7 +337,7 @@ export default function AdminPage() {
                             <Badge
                               className={
                                 user.active
-                                  ? "bg-emerald-300/15 text-emerald-200 border-emerald-300/30"
+                                  ? "bg-green-300/15 text-green-200 border-green-300/30"
                                   : "bg-red-400/15 text-red-200 border-red-400/30"
                               }
                             >
@@ -425,7 +427,7 @@ export default function AdminPage() {
                             <TableCell className="text-sm text-slate-300">{mover.name}</TableCell>
                             <TableCell className="text-right font-mono text-sm text-slate-300">${mover.price?.toFixed(2) ?? "—"}</TableCell>
                             <TableCell className="text-right font-mono text-sm">
-                              <span className={mover.changePercent && mover.changePercent >= 0 ? "text-emerald-300" : "text-red-300"}>
+                              <span className={mover.changePercent && mover.changePercent >= 0 ? "text-green-300" : "text-red-300"}>
                                 {mover.changePercent ? `${mover.changePercent >= 0 ? "+" : ""}${mover.changePercent.toFixed(2)}%` : "—"}
                               </span>
                             </TableCell>
@@ -681,4 +683,34 @@ export default function AdminPage() {
       </Tabs>
     </div>
   );
+}
+const ME_ROLE_QUERY = gql`
+  query GetMeForWelcome {
+    me {
+      id
+      role
+      showWelcome
+    }
+  }
+`;
+
+/** El panel solo se muestra a administradores; el resto ve un aviso (el backend también rechaza las queries). */
+export default function AdminPage() {
+  const { data, loading } = useQuery(ME_ROLE_QUERY, { fetchPolicy: "cache-first" });
+  if (loading && !data) {
+    return <div className="skeleton h-40" aria-busy="true" />;
+  }
+  if (data?.me?.role !== "ADMIN") {
+    return (
+      <div className="panel mx-auto mt-10 max-w-md p-8 text-center">
+        <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-white/[0.05] text-slate-300">
+          <Lock className="h-5 w-5" />
+        </span>
+        <h1 className="mt-4 text-lg font-semibold text-white">Área restringida</h1>
+        <p className="mt-2 text-sm text-slate-400">Esta sección es solo para el equipo de administración de Capital Fourge.</p>
+        <Link href="/dashboard" className="btn-secondary mt-6 h-9">Volver al resumen</Link>
+      </div>
+    );
+  }
+  return <AdminPanel />;
 }

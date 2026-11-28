@@ -3,8 +3,8 @@
   <g transform="translate(7 16.44) scale(0.1852) translate(4 2)">
   <defs>
     <linearGradient id="cf-mark-g" x1="0" y1="163" x2="0" y2="1" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#81C5A8"/>
-      <stop offset=".86" stop-color="#58BBAF"/>
+      <stop offset="0" stop-color="#C99A3C"/>
+      <stop offset=".86" stop-color="#F3DC9B"/>
     </linearGradient>
   </defs>
   <g fill="url(#cf-mark-g)">

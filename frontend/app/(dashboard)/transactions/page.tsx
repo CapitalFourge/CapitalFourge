@@ -162,7 +162,7 @@ export default function TransactionsPage() {
 
   const badgeClass = (type: string) => {
     if (type === "BUY") return "bg-red-500/10 text-red-200 border-red-400/20";
-    if (type === "SELL") return "bg-emerald-300/10 text-emerald-100 border-emerald-300/20";
+    if (type === "SELL") return "bg-green-300/10 text-green-100 border-green-300/20";
     if (type === "BUY_LIMIT") return "bg-amber-500/10 text-amber-200 border-amber-400/20";
     if (type === "SELL_LIMIT") return "bg-orange-500/10 text-orange-200 border-orange-400/20";
     if (type === "PENDING") return "bg-blue-500/10 text-blue-200 border-blue-400/20";

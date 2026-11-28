@@ -22,6 +22,7 @@ import {
 
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/brand/logo";
+import { ByFourge } from "@/components/brand/by-fourge";
 import { WelcomeDialog } from "@/components/ui/welcome-dialog";
 import { useClientValue, useIsClient } from "@/lib/use-client";
 import { useAuth } from "@/lib/auth/AuthContext";
@@ -73,7 +74,10 @@ function isActive(pathname: string, href: string) {
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <Link href="/dashboard" className="flex items-center" aria-label="Capital Fourge, ir al resumen">
-      <Logo size={compact ? "sm" : "md"} />
+      <span className="flex flex-col items-start gap-1.5">
+        <Logo size={compact ? "sm" : "md"} />
+        {!compact && <ByFourge variant="symbol" size={11} className="pl-0.5" />}
+      </span>
     </Link>
   );
 }

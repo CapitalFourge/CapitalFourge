@@ -6,6 +6,7 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('next/navigation', () => ({
   useParams: () => ({ slug: 'test-portfolio' }),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  usePathname: () => '/share/test-portfolio',
 }));
 
 // La página consulta la sesión para redirigir a usuarios autenticados; aquí simulamos un visitante.

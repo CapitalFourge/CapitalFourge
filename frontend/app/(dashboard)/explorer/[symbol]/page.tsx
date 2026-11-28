@@ -485,7 +485,7 @@ export default function AssetDetailPage() {
 
             <div className="flex flex-col items-center p-4 bg-white/[0.03] rounded-xl">
               <p className="text-xs uppercase tracking-[0.1em] text-slate-400">Cambio 24h</p>
-              <p className="mt-1 text-lg font-semibold {asset?.change24h !== undefined && asset.change24h !== null ? (asset.change24h >= 0 ? 'text-emerald-400' : 'text-rose-400') : (latestDailyPoint && previousDailyPoint && latestDailyPoint.close > previousDailyPoint.close ? 'text-emerald-400' : 'text-rose-400')}">
+              <p className="mt-1 text-lg font-semibold {asset?.change24h !== undefined && asset.change24h !== null ? (asset.change24h >= 0 ? 'text-green-400' : 'text-rose-400') : (latestDailyPoint && previousDailyPoint && latestDailyPoint.close > previousDailyPoint.close ? 'text-green-400' : 'text-rose-400')}">
                 {change24h}
               </p>
             </div>

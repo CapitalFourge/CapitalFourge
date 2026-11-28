@@ -190,6 +190,11 @@ function priceHistory(symbol: string, days: number) {
   });
 }
 
+/** Igual que el backend: las operaciones de administración solo para rol ADMIN. */
+function requireAdmin() {
+  if (store.me().role !== "ADMIN") throw new store.DemoError("Acceso denegado: se requiere rol de administrador");
+}
+
 // ---------------------------------------------------------------------------
 // Root resolvers
 // ---------------------------------------------------------------------------
@@ -254,7 +259,10 @@ export const rootValue = {
       .map((a) => assetView(a.symbol));
   },
   myFeedbacks: () => store.getState().feedbacks.filter((f) => f.userId === store.DEMO_USER_ID),
-  adminUsers: () => store.getState().users.map(userView),
+  adminUsers: () => {
+    requireAdmin();
+    return store.getState().users.map(userView);
+  },
   asset: ({ symbol }: Args) => assetView(symbol),
   priceHistory: ({ symbol, days, range }: Args) => {
     const rangeDays: Record<string, number> = { "1M": 30, "3M": 90, "6M": 180, "1Y": 365, "5Y": 365 };
@@ -319,6 +327,7 @@ export const rootValue = {
   deletePortfolio: ({ id }: Args) => store.deletePortfolio(id),
   toggleVisibility: ({ portfolioId, isPublic }: Args) => portfolioView(store.toggleVisibility(portfolioId, isPublic)),
   adminSetRole: ({ userId, role }: Args) => {
+    requireAdmin();
     const u = store.getState().users.find((x) => x.id === userId);
     if (!u) throw new store.DemoError("Usuario no encontrado");
     u.role = role;
@@ -326,6 +335,7 @@ export const rootValue = {
     return userView(u);
   },
   adminDeactivateUser: ({ userId }: Args) => {
+    requireAdmin();
     const u = store.getState().users.find((x) => x.id === userId);
     if (!u) throw new store.DemoError("Usuario no encontrado");
     u.active = false;

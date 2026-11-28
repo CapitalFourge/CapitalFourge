@@ -17,8 +17,8 @@ export function MarketBackdrop() {
     >
       {CANDLES.map((c, i) => (
         <div key={i} className="candle relative flex w-full max-w-[14px] flex-col items-center" style={{ animationDelay: `${c.delay}s` }}>
-          <span className="w-px" style={{ height: c.wick, background: c.up ? "#3ee0a1" : "#fb7185" }} />
-          <span className="w-full rounded-[2px]" style={{ height: c.h, background: c.up ? "#3ee0a1" : "#fb7185" }} />
+          <span className="w-px" style={{ height: c.wick, background: c.up ? "#4fd18b" : "#f2607a" }} />
+          <span className="w-full rounded-[2px]" style={{ height: c.h, background: c.up ? "#4fd18b" : "#f2607a" }} />
         </div>
       ))}
     </div>

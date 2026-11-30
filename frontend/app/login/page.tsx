@@ -47,7 +47,7 @@ export default function LoginPage() {
       <div className="pointer-events-none absolute left-[-4rem] top-24 h-64 w-64 rounded-full bg-emerald-400/16 blur-[120px]" />
       <div className="pointer-events-none absolute right-0 top-0 h-72 w-72 rounded-full bg-blue-400/14 blur-[140px]" />
 
-      <div className="relative mx-auto grid min-h-[calc(100vh-3rem)] max-w-6xl overflow-hidden rounded-xl border border-white/10 bg-slate-950/45 backdrop-blur-2xl lg:grid-cols-[1.05fr_0.95fr]">
+      <div className="relative mx-auto grid min-h-[min(calc(100vh-3rem),56rem)] max-w-6xl overflow-hidden rounded-xl border border-white/10 bg-slate-950/45 backdrop-blur-2xl lg:grid-cols-[1.05fr_0.95fr]">
         {/* Panel izquierdo */}
         <section className="flex flex-col justify-between border-b border-white/10 p-8 lg:border-b-0 lg:border-r lg:p-12">
           <div>

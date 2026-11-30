@@ -149,7 +149,7 @@ export default function Home() {
       <PublicNav />
 
       {/* Hero */}
-      <section className="relative flex min-h-[calc(100svh-4rem)] items-center overflow-hidden" onMouseMove={onSpot}>
+      <section className="relative flex min-h-[min(calc(100svh-4rem),60rem)] items-center overflow-hidden" onMouseMove={onSpot}>
         {/* foco de luz que sigue al cursor */}
         <motion.div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: spotlight }} />
         <div className="pointer-events-none absolute inset-0 bg-grid opacity-60" />

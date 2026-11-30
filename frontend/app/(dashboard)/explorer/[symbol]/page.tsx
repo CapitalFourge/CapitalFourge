@@ -17,7 +17,7 @@ import { useIndicators } from '@/app/(dashboard)/explorer/[symbol]/components/us
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { useT } from "@/lib/i18n/provider";
-import { formatDate } from "@/lib/format";
+import { formatCompact, formatDate, formatQty, formatUSD } from "@/lib/format";
 
 interface Position {
   symbol: string;
@@ -46,24 +46,10 @@ interface Order {
   portfolioName?: string;
 }
 
-const formatCurrency = (value: number) =>
-  new Intl.NumberFormat("es-ES", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
-
-const formatCompactCurrency = (value: number) => {
-  const abs = Math.abs(value);
-  if (abs >= 1e12) return `${(value / 1e12).toFixed(2)} T $`;
-  if (abs >= 1e9) return `${(value / 1e9).toFixed(2)} B $`;
-  if (abs >= 1e6) return `${(value / 1e6).toFixed(2)} M $`;
-  return formatCurrency(value);
-};
-
-const formatNumber = (value: number) =>
-  new Intl.NumberFormat("es-ES").format(value);
+// Formatos según el idioma activo (antes fijos en es-ES: "225,29 US$" también en inglés).
+const formatCurrency = (value: number) => formatUSD(value);
+const formatCompactCurrency = (value: number) => (Math.abs(value) >= 1e6 ? `$${formatCompact(value)}` : formatUSD(value));
+const formatNumber = (value: number) => formatQty(value);
 
 const PORTFOLIOS_QUERY = gql`
   query GetPortfolios {
@@ -72,6 +58,7 @@ const PORTFOLIOS_QUERY = gql`
       name
       performance
       shareSlug
+      allocatedCash
       positions {
         id
         symbol

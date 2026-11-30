@@ -3,6 +3,8 @@
 // probar todas las pantallas: caja global, asignación a portafolios,
 // compras/ventas a mercado, órdenes límite (con llenado automático) y ranking.
 
+import { getFormatLocale } from "@/lib/format";
+
 import { MOCK_ASSETS, findAsset, getDailyHistory, getLivePrice, round } from "./market";
 
 // v2: el usuario demo ya no es ADMIN (el panel de administración es privado).
@@ -161,7 +163,7 @@ function slugify(name: string) {
 // ---------------------------------------------------------------------------
 export function me(): UserRec {
   const u = getState().users.find((x) => x.id === DEMO_USER_ID);
-  if (!u) throw new DemoError("Usuario demo no encontrado");
+  if (!u) throw new DemoError(demoText("Usuario demo no encontrado", "Demo user not found"));
   return u;
 }
 
@@ -185,13 +187,13 @@ export function myPortfolios() {
 
 export function findPortfolio(id: string) {
   const p = getState().portfolios.find((x) => x.id === id);
-  if (!p) throw new DemoError("Portafolio no encontrado");
+  if (!p) throw new DemoError(demoText("Portafolio no encontrado", "Portfolio not found"));
   return p;
 }
 
 function ownPortfolio(id: string) {
   const p = findPortfolio(id);
-  if (p.userId !== DEMO_USER_ID) throw new DemoError("No tienes permiso sobre este portafolio");
+  if (p.userId !== DEMO_USER_ID) throw new DemoError(demoText("No tienes permiso sobre este portafolio", "You don't have access to this portfolio"));
   return p;
 }
 
@@ -219,7 +221,7 @@ function pushTx(p: PortfolioRec, tx: Omit<TxRec, "id" | "portfolioId" | "totalVa
 }
 
 export function deposit(amount: number) {
-  if (!(amount > 0)) throw new DemoError("El monto debe ser mayor a cero");
+  if (!(amount > 0)) throw new DemoError(demoText("El monto debe ser mayor a cero", "The amount must be greater than zero"));
   const u = me();
   u.cashBalance = round(u.cashBalance + amount);
   save();
@@ -227,19 +229,19 @@ export function deposit(amount: number) {
 }
 
 export function withdraw(amount: number) {
-  if (!(amount > 0)) throw new DemoError("El monto debe ser mayor a cero");
+  if (!(amount > 0)) throw new DemoError(demoText("El monto debe ser mayor a cero", "The amount must be greater than zero"));
   const u = me();
-  if (amount > u.cashBalance) throw new DemoError("Saldo insuficiente en tu billetera");
+  if (amount > u.cashBalance) throw new DemoError(demoText("Saldo insuficiente en tu billetera", "Not enough balance in your wallet"));
   u.cashBalance = round(u.cashBalance - amount);
   save();
   return u;
 }
 
 export function assignCash(portfolioId: string, amount: number, timestamp?: string) {
-  if (!(amount > 0)) throw new DemoError("El monto debe ser mayor a cero");
+  if (!(amount > 0)) throw new DemoError(demoText("El monto debe ser mayor a cero", "The amount must be greater than zero"));
   const u = me();
   const p = ownPortfolio(portfolioId);
-  if (amount > u.cashBalance + 1e-9) throw new DemoError("Saldo insuficiente en tu billetera");
+  if (amount > u.cashBalance + 1e-9) throw new DemoError(demoText("Saldo insuficiente en tu billetera", "Not enough balance in your wallet"));
   u.cashBalance = round(u.cashBalance - amount);
   p.allocatedCash = round(p.allocatedCash + amount);
   p.totalAssigned = round(p.totalAssigned + amount);
@@ -249,10 +251,10 @@ export function assignCash(portfolioId: string, amount: number, timestamp?: stri
 }
 
 export function withdrawAssignedCash(portfolioId: string, amount: number) {
-  if (!(amount > 0)) throw new DemoError("El monto debe ser mayor a cero");
+  if (!(amount > 0)) throw new DemoError(demoText("El monto debe ser mayor a cero", "The amount must be greater than zero"));
   const u = me();
   const p = ownPortfolio(portfolioId);
-  if (amount > p.allocatedCash + 1e-9) throw new DemoError("El portafolio no tiene suficiente efectivo libre");
+  if (amount > p.allocatedCash + 1e-9) throw new DemoError(demoText("El portafolio no tiene suficiente efectivo libre", "The portfolio doesn't have enough free cash"));
   p.allocatedCash = round(p.allocatedCash - amount);
   p.totalWithdrawn = round(p.totalWithdrawn + amount);
   u.cashBalance = round(u.cashBalance + amount);
@@ -263,18 +265,18 @@ export function withdrawAssignedCash(portfolioId: string, amount: number) {
 
 function assertSymbol(symbol: string) {
   const a = findAsset(symbol);
-  if (!a) throw new DemoError(`Símbolo desconocido: ${symbol}`);
+  if (!a) throw new DemoError(demoText(`Símbolo desconocido: ${symbol}`, `Unknown symbol: ${symbol}`));
   return a.symbol;
 }
 
 export function buy(p: PortfolioRec, symbol: string, quantity: number, price: number, timestamp?: string, fromLocked = 0) {
   const sym = assertSymbol(symbol);
-  if (!(quantity > 0)) throw new DemoError("La cantidad debe ser mayor a cero");
-  if (!(price > 0)) throw new DemoError("Precio inválido");
+  if (!(quantity > 0)) throw new DemoError(demoText("La cantidad debe ser mayor a cero", "The quantity must be greater than zero"));
+  if (!(price > 0)) throw new DemoError(demoText("Precio inválido", "Invalid price"));
   const cost = quantity * price;
   const fromFree = cost - fromLocked;
   if (fromFree > p.allocatedCash + 1e-6) {
-    throw new DemoError(`Efectivo insuficiente en el portafolio (disponible ${p.allocatedCash.toFixed(2)} USD)`);
+    throw new DemoError(demoText(`Efectivo insuficiente en el portafolio (disponible ${p.allocatedCash.toFixed(2)} USD)`, `Not enough cash in the portfolio (available ${p.allocatedCash.toFixed(2)} USD)`));
   }
   p.allocatedCash = round(Math.max(0, p.allocatedCash - fromFree));
   p.lockedCash = round(Math.max(0, p.lockedCash - fromLocked));
@@ -293,9 +295,9 @@ export function buy(p: PortfolioRec, symbol: string, quantity: number, price: nu
 
 export function sell(p: PortfolioRec, symbol: string, quantity: number, price: number, timestamp?: string) {
   const sym = assertSymbol(symbol);
-  if (!(quantity > 0)) throw new DemoError("La cantidad debe ser mayor a cero");
+  if (!(quantity > 0)) throw new DemoError(demoText("La cantidad debe ser mayor a cero", "The quantity must be greater than zero"));
   const pos = p.positions.find((x) => x.symbol === sym);
-  if (!pos || pos.quantity + 1e-9 < quantity) throw new DemoError(`No tienes suficientes unidades de ${sym}`);
+  if (!pos || pos.quantity + 1e-9 < quantity) throw new DemoError(demoText(`No tienes suficientes unidades de ${sym}`, `You don't have enough units of ${sym}`));
   const proceeds = quantity * price;
   pos.quantity = pos.quantity - quantity;
   if (pos.quantity < 1e-9) p.positions = p.positions.filter((x) => x !== pos);
@@ -315,10 +317,10 @@ export function sellOwn(portfolioId: string, symbol: string, quantity: number, p
 
 export function createPortfolio(name: string, description?: string | null, isPublic?: boolean | null) {
   const trimmed = name.trim();
-  if (!trimmed) throw new DemoError("El nombre es obligatorio");
+  if (!trimmed) throw new DemoError(demoText("El nombre es obligatorio", "The name is required"));
   const s = getState();
   if (myPortfolios().some((p) => p.name.toLowerCase() === trimmed.toLowerCase())) {
-    throw new DemoError("Ya tienes un portafolio con ese nombre");
+    throw new DemoError(demoText("Ya tienes un portafolio con ese nombre", "You already have a portfolio with that name"));
   }
   let slug = slugify(trimmed);
   while (s.portfolios.some((p) => p.shareSlug === slug)) slug = `${slugify(trimmed)}-${Math.floor(Math.random() * 900 + 100)}`;
@@ -344,7 +346,7 @@ export function createPortfolio(name: string, description?: string | null, isPub
 
 export function deletePortfolio(id: string) {
   const p = ownPortfolio(id);
-  if (p.positions.length > 0) throw new DemoError("Vende todas las posiciones antes de eliminar el portafolio");
+  if (p.positions.length > 0) throw new DemoError(demoText("Vende todas las posiciones antes de eliminar el portafolio", "Sell every position before deleting the portfolio"));
   const u = me();
   u.cashBalance = round(u.cashBalance + p.allocatedCash + p.lockedCash);
   const s = getState();
@@ -373,21 +375,21 @@ export function createLimitOrder(args: {
 }) {
   const p = ownPortfolio(args.portfolioId);
   const sym = assertSymbol(args.symbol);
-  if (!(args.targetPrice > 0)) throw new DemoError("Precio objetivo inválido");
+  if (!(args.targetPrice > 0)) throw new DemoError(demoText("Precio objetivo inválido", "Invalid target price"));
   const qty = args.quantity ?? (args.usdAmount ? args.usdAmount / args.targetPrice : 0);
-  if (!(qty > 0)) throw new DemoError("Indica cantidad o monto en USD");
+  if (!(qty > 0)) throw new DemoError(demoText("Indica cantidad o monto en USD", "Enter a quantity or a USD amount"));
   const market = getLivePrice(sym);
   let locked = 0;
   if (args.type === "BUY_LIMIT") {
-    if (args.targetPrice > market) throw new DemoError(`El precio límite de compra no puede ser mayor al precio de mercado (${market})`);
+    if (args.targetPrice > market) throw new DemoError(demoText(`El precio límite de compra no puede ser mayor al precio de mercado (${market})`, `A buy limit can't be above the market price (${market})`));
     locked = round(qty * args.targetPrice);
-    if (locked > p.allocatedCash + 1e-6) throw new DemoError("Efectivo insuficiente para reservar la orden");
+    if (locked > p.allocatedCash + 1e-6) throw new DemoError(demoText("Efectivo insuficiente para reservar la orden", "Not enough cash to reserve the order"));
     p.allocatedCash = round(p.allocatedCash - locked);
     p.lockedCash = round(p.lockedCash + locked);
   } else {
-    if (args.targetPrice < market) throw new DemoError(`El precio límite de venta no puede ser menor al precio de mercado (${market})`);
+    if (args.targetPrice < market) throw new DemoError(demoText(`El precio límite de venta no puede ser menor al precio de mercado (${market})`, `A sell limit can't be below the market price (${market})`));
     const pos = p.positions.find((x) => x.symbol === sym);
-    if (!pos || pos.quantity + 1e-9 < qty) throw new DemoError(`No tienes suficientes unidades de ${sym}`);
+    if (!pos || pos.quantity + 1e-9 < qty) throw new DemoError(demoText(`No tienes suficientes unidades de ${sym}`, `You don't have enough units of ${sym}`));
   }
   const o: OrderRec = {
     id: nextId("o"),
@@ -414,8 +416,8 @@ export function createLimitOrder(args: {
 export function cancelOrder(orderId: string) {
   const s = getState();
   const o = s.orders.find((x) => x.id === orderId);
-  if (!o) throw new DemoError("Orden no encontrada");
-  if (o.status !== "PENDING") throw new DemoError("Solo se pueden cancelar órdenes pendientes");
+  if (!o) throw new DemoError(demoText("Orden no encontrada", "Order not found"));
+  if (o.status !== "PENDING") throw new DemoError(demoText("Solo se pueden cancelar órdenes pendientes", "Only pending orders can be cancelled"));
   const p = findPortfolio(o.portfolioId);
   if (o.lockedAmount > 0) {
     p.lockedCash = round(p.lockedCash - o.lockedAmount);
@@ -472,7 +474,7 @@ export function processOrders() {
 }
 
 export function submitFeedback(category: string, message: string) {
-  if (!message.trim()) throw new DemoError("El mensaje no puede estar vacío");
+  if (!message.trim()) throw new DemoError(demoText("El mensaje no puede estar vacío", "The message can't be empty"));
   const u = me();
   const f: FeedbackRec = {
     id: nextId("f"),
@@ -502,7 +504,13 @@ function tsDaysAgo(daysAgo: number, hour = 15) {
   return d.toISOString();
 }
 
+/** Textos de ejemplo en el idioma con el que se abre la demo (se fijan al crearla). */
+function demoText(es: string, en: string) {
+  return getFormatLocale() === "en" ? en : es;
+}
+
 function seed(): DemoState {
+  const t = demoText;
   state = {
     version: 1,
     seq: 100,
@@ -528,24 +536,24 @@ function seed(): DemoState {
   type Plan = { name: string; description: string; isPublic: boolean; startDaysAgo: number; cash: number; buys: [string, number, number][] };
   const plans: Plan[] = [
     {
-      name: "Crecimiento Tecnológico",
-      description: "Grandes tecnológicas con foco en IA y nube. Horizonte de 5 años.",
+      name: t("Crecimiento Tecnológico", "Tech Growth"),
+      description: t("Grandes tecnológicas con foco en IA y nube. Horizonte de 5 años.", "Big Tech with a focus on AI and cloud. 5-year horizon."),
       isPublic: true,
       startDaysAgo: 180,
       cash: 40_000,
       buys: [["NVDA", 70, 175], ["MSFT", 20, 170], ["AAPL", 35, 150], ["META", 10, 120], ["QQQ", 12, 90], ["NVDA", 30, 45]],
     },
     {
-      name: "Cripto Satélite",
-      description: "Asignación táctica a criptoactivos, máximo 15% del patrimonio.",
+      name: t("Cripto Satélite", "Crypto Satellite"),
+      description: t("Asignación táctica a criptoactivos, máximo 15% del patrimonio.", "Tactical crypto allocation, capped at 15% of net worth."),
       isPublic: false,
       startDaysAgo: 140,
       cash: 15_000,
       buys: [["BTC-USD", 0.08, 138], ["ETH-USD", 1.5, 110], ["SOL-USD", 12, 60]],
     },
     {
-      name: "Dividendos Colombia",
-      description: "Renta por dividendos con exposición a Colombia y defensivas de EE. UU.",
+      name: t("Dividendos Colombia", "Colombia Dividends"),
+      description: t("Renta por dividendos con exposición a Colombia y defensivas de EE. UU.", "Dividend income with Colombian exposure and US defensives."),
       isPublic: true,
       startDaysAgo: 120,
       cash: 25_000,
@@ -587,11 +595,11 @@ function seed(): DemoState {
 
   // Ranking: portafolios públicos de otros usuarios.
   const others: [string, string, string, [string, number][]][] = [
-    ["u-2", "Momentum IA", "Rotación mensual en líderes de semiconductores.", [["NVDA", 120], ["TSLA", 15]]],
-    ["u-3", "Cuantitativo Balanceado", "Señales de media móvil sobre ETFs.", [["SPY", 20], ["QQQ", 10], ["GC=F", 2]]],
-    ["u-4", "Petróleo y Bancos", "Valor en Latinoamérica.", [["EC", 1500], ["CIB", 200], ["CL=F", 40]]],
-    ["u-5", "HODL", "Solo Bitcoin y Ethereum.", [["BTC-USD", 0.3], ["ETH-USD", 3]]],
-    ["u-6", "Defensivo Dividendos", "Consumo básico y banca.", [["KO", 150], ["JPM", 25]]],
+    ["u-2", t("Momentum IA", "AI Momentum"), t("Rotación mensual en líderes de semiconductores.", "Monthly rotation into semiconductor leaders."), [["NVDA", 120], ["TSLA", 15]]],
+    ["u-3", t("Cuantitativo Balanceado", "Balanced Quant"), t("Señales de media móvil sobre ETFs.", "Moving-average signals on ETFs."), [["SPY", 20], ["QQQ", 10], ["GC=F", 2]]],
+    ["u-4", t("Petróleo y Bancos", "Oil & Banks"), t("Valor en Latinoamérica.", "Latin American value."), [["EC", 1500], ["CIB", 200], ["CL=F", 40]]],
+    ["u-5", "HODL", t("Solo Bitcoin y Ethereum.", "Bitcoin and Ethereum only."), [["BTC-USD", 0.3], ["ETH-USD", 3]]],
+    ["u-6", t("Defensivo Dividendos", "Defensive Dividends"), t("Consumo básico y banca.", "Consumer staples and banks."), [["KO", 150], ["JPM", 25]]],
   ];
   const s = state;
   others.forEach(([userId, name, description, holdings], i) => {

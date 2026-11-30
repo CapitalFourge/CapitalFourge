@@ -219,7 +219,10 @@ export function TradeDialog({
   const [type, setType] = useState<"buy" | "sell">(defaultType);
   const [orderType, setOrderType] = useState<"market" | "limit">("market");
   const [tradingMode, setTradingMode] = useState<"quantity" | "usd">("quantity");
-  const [portfolioId, setPortfolioId] = useState(() => portfolios[0]?.id ?? "");
+  const [selectedPortfolioId, setPortfolioId] = useState(() => portfolios[0]?.id ?? "");
+  // Si los portafolios llegan después de montar el diálogo, se usa el primero: es el que ya muestra el
+  // selector. Antes quedaba vacío y comprar fallaba con "rellena todos los campos" y $0.00 disponibles.
+  const portfolioId = portfolios.some((p) => p.id === selectedPortfolioId) ? selectedPortfolioId : (portfolios[0]?.id ?? "");
   const [symbol, setSymbol] = useState(() => initialSymbol.toUpperCase());
   const [quantity, setQuantity] = useState("");
   const [usdAmount, setUsdAmount] = useState("");

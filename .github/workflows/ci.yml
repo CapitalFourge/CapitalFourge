@@ -260,6 +260,14 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      # El backend se compila aquí fuera de contenedor: sin esto usaría el JDK por defecto del runner
+      # (21+), que Lombok 1.18.36 no soporta ("TypeTag :: UNKNOWN"). Misma versión que el resto del CI.
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
       - name: Cache Maven dependencies
         uses: actions/cache@v4
         with:
@@ -600,7 +608,8 @@ jobs:
       - name: Build and push portfolio-manager
         uses: docker/build-push-action@v5
         with:
-          context: .
+          # El Dockerfile copia src/, protos/ y report-service/ de portfolio-manager (igual que docker-compose)
+          context: ./portfolio-manager
           file: ./portfolio-manager/Dockerfile
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta-pm.outputs.tags }}
@@ -757,12 +766,27 @@ jobs:
           format: 'sarif'
           output: 'trivy-results/docker.sarif'
 
-      - name: Upload Trivy results to GitHub Security
+      # Code scanning ya no combina varios análisis con la misma categoría: un upload por informe.
+      - name: Upload Trivy results (Java)
         uses: github/codeql-action/upload-sarif@v4
-        if: always() && hashFiles('trivy-results/*.sarif') != ''
+        if: always() && hashFiles('trivy-results/java.sarif') != ''
         with:
-          # A folder uploads every .sarif inside it (a multi-line list is read as one path)
-          sarif_file: trivy-results
+          sarif_file: trivy-results/java.sarif
+          category: trivy-java
+
+      - name: Upload Trivy results (Python)
+        uses: github/codeql-action/upload-sarif@v4
+        if: always() && hashFiles('trivy-results/python.sarif') != ''
+        with:
+          sarif_file: trivy-results/python.sarif
+          category: trivy-python
+
+      - name: Upload Trivy results (Docker image)
+        uses: github/codeql-action/upload-sarif@v4
+        if: always() && hashFiles('trivy-results/docker.sarif') != ''
+        with:
+          sarif_file: trivy-results/docker.sarif
+          category: trivy-docker
 
   # ──────────────────────────────────────────────────────────────────
   # SUMMARY / GATE

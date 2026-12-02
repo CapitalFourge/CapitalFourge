@@ -1,20 +1,29 @@
-"use client";
-
-import { motion } from "framer-motion";
-import { LegalLanguageNotice } from "@/components/legal-language-notice";
+// Página estática de servidor: texto legal sin JavaScript de animaciones (carga más rápido).
+// Contenido alineado con lo que hace la app de verdad. Recomendado: revisión por un abogado.
 import Link from "next/link";
 import { ArrowLeft, Shield } from "lucide-react";
+
+import { LegalLanguageNotice } from "@/components/legal-language-notice";
+
+const CONTACT = "hola@capitalfourge.com";
+const UPDATED = { iso: "2026-12-02", label: "2 de diciembre de 2026" };
+
+function Mail() {
+  return (
+    <a href={`mailto:${CONTACT}`} className="text-emerald-200 hover:underline">
+      {CONTACT}
+    </a>
+  );
+}
 
 export default function PrivacyPage() {
   return (
     <main className="relative min-h-screen overflow-hidden bg-dashboard px-4 py-6 sm:px-6 lg:px-8">
       <div className="pointer-events-none absolute inset-0 bg-grid opacity-25" />
-      <div className="pointer-events-none absolute left-[-4rem] top-24 h-64 w-64 rounded-full bg-emerald-400/16 blur-[120px]" />
-      <div className="pointer-events-none absolute right-0 top-0 h-72 w-72 rounded-full bg-blue-400/14 blur-[140px]" />
 
       <div className="relative mx-auto max-w-4xl">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="mb-8">
-          <Link href="/" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-colors mb-6">
+        <div className="mb-8">
+          <Link href="/" className="mb-6 inline-flex items-center gap-2 text-sm text-slate-400 transition-colors hover:text-white">
             <ArrowLeft className="h-4 w-4" />
             Volver al inicio
           </Link>
@@ -23,112 +32,126 @@ export default function PrivacyPage() {
               <Shield className="h-6 w-6" />
             </div>
             <div>
-              <p className="eyebrow">Política de Privacidad</p>
+              <p className="eyebrow">Política de Tratamiento de Datos Personales</p>
               <LegalLanguageNotice />
-              <h1 className="text-4xl font-semibold tracking-[-0.04em] text-white md:text-5xl">Protegemos tus datos con transparencia.</h1>
+              <h1 className="text-4xl font-semibold tracking-[-0.04em] text-white md:text-5xl">Cómo tratamos tus datos.</h1>
             </div>
           </div>
-        </motion.div>
+        </div>
 
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.1 }} className="panel p-8 space-y-8">
+        <div className="panel space-y-8 p-8">
           <section>
-            <h2 className="text-xl font-semibold text-white mb-4">1. Responsable del tratamiento</h2>
-            <p className="text-slate-300 leading-7">
-              Capital Fourge (en adelante, &ldquo;la Plataforma&rdquo;), con domicilio en Barranquilla, Colombia,
-              correo de contacto: <a href="mailto:hola@capitalfourge.com" className="text-emerald-200 hover:underline">hola@capitalfourge.com</a>.
+            <h2 className="mb-4 text-xl font-semibold text-white">1. Responsable del tratamiento</h2>
+            <p className="leading-7 text-slate-300">
+              Capital Fourge (en adelante, &ldquo;la Plataforma&rdquo;), proyecto de Fourge con domicilio en Barranquilla, Colombia.
+              Contacto para todo lo relacionado con tus datos: <Mail />.
+            </p>
+            <p className="mt-3 leading-7 text-slate-300">
+              Esta política se rige por la Ley Estatutaria 1581 de 2012 y el Decreto 1377 de 2013 (compilado en el Decreto 1074 de 2015) de la República de Colombia.
             </p>
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-white mb-4">2. Datos que recopilamos</h2>
-            <ul className="space-y-3 text-slate-300 leading-7 list-disc list-inside">
-              <li><strong>Datos de cuenta:</strong> email, nombre de usuario, contraseña hasheada.</li>
-              <li><strong>Datos de uso:</strong> actividad en la plataforma, estrategias creadas, operaciones simuladas.</li>
-              <li><strong>Datos técnicos:</strong> IP, user-agent, logs de seguridad (para prevención de fraude).</li>
-              <li><strong>No recopilamos:</strong> datos bancarios reales, claves de API de brokers, documentos de identidad.</li>
+            <h2 className="mb-4 text-xl font-semibold text-white">2. Datos que tratamos</h2>
+            <ul className="list-inside list-disc space-y-3 leading-7 text-slate-300">
+              <li><strong>Datos de cuenta:</strong> correo electrónico, nombre de usuario y contraseña (guardada cifrada con bcrypt, nunca en texto plano).</li>
+              <li><strong>Datos de uso:</strong> portafolios, operaciones simuladas, órdenes y preferencias como el idioma.</li>
+              <li><strong>Datos técnicos:</strong> dirección IP, tipo de navegador y registros de seguridad del servidor.</li>
+              <li><strong>No tratamos:</strong> datos bancarios, tarjetas, documentos de identidad, claves de brókers ni datos sensibles.</li>
             </ul>
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-white mb-4">3. Finalidad y base legal</h2>
-            <ul className="space-y-3 text-slate-300 leading-7 list-disc list-inside">
-              <li>Prestación del servicio educativo y de simulación (ejecución de contrato).</li>
-              <li>Seguridad y prevención de abuso (interés legítimo).</li>
-              <li>Comunicaciones operativas (confirmaciones, alertas de cuenta).</li>
-              <li>Analítica agregada para mejorar la plataforma (consentimiento vía banner).</li>
+            <h2 className="mb-4 text-xl font-semibold text-white">3. Finalidades y autorización</h2>
+            <p className="mb-3 leading-7 text-slate-300">Tratamos tus datos para:</p>
+            <ul className="list-inside list-disc space-y-3 leading-7 text-slate-300">
+              <li>Crear y mantener tu cuenta y prestar el servicio educativo de simulación.</li>
+              <li>Proteger la Plataforma frente a abusos, fraudes y ataques.</li>
+              <li>Mostrar en el ranking público los portafolios que tú decidas hacer públicos (solo nombre del portafolio, activos y rendimiento).</li>
+              <li>Medir el rendimiento técnico del sitio de forma agregada para mejorarlo.</li>
             </ul>
+            <p className="mt-3 leading-7 text-slate-300">
+              Al crear tu cuenta nos das tu autorización previa, expresa e informada para este tratamiento, como exige la Ley 1581 de 2012.
+              Puedes revocarla en cualquier momento escribiendo a <Mail />.
+            </p>
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-white mb-4">4. Compartición y transferencias</h2>
-            <p className="text-slate-300 leading-7 mb-3">
-              No vendemos tus datos. Solo se comparten con:
+            <h2 className="mb-4 text-xl font-semibold text-white">4. Encargados y transferencias</h2>
+            <p className="mb-3 leading-7 text-slate-300">
+              No vendemos ni alquilamos tus datos. Para operar la Plataforma usamos proveedores de alojamiento e infraestructura que tratan datos por cuenta nuestra
+              (Vercel, Cloudflare, Oracle Cloud, Supabase, Upstash, MongoDB Atlas y Render). Varios tienen servidores fuera de Colombia, por lo que tus datos pueden
+              transmitirse internacionalmente, siempre con fines de alojamiento y con las medidas de seguridad de cada proveedor.
             </p>
-            <ul className="space-y-2 text-slate-300 leading-7 list-disc list-inside">
-              <li>Proveedores de infraestructura (Vercel, Railway, Supabase) bajo DPA/SCC.</li>
-              <li>Autoridades competentes si lo exige la ley.</li>
+            <p className="leading-7 text-slate-300">También podremos entregar datos a autoridades cuando una ley o una orden judicial lo exija.</p>
+          </section>
+
+          <section>
+            <h2 className="mb-4 text-xl font-semibold text-white">5. Conservación</h2>
+            <p className="leading-7 text-slate-300">
+              Conservamos tus datos mientras tengas una cuenta activa. Si pides eliminarla, borraremos o anonimizaremos tus datos personales,
+              salvo lo que debamos guardar por obligación legal.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="mb-4 text-xl font-semibold text-white">6. Tus derechos (habeas data)</h2>
+            <p className="mb-3 leading-7 text-slate-300">Según el artículo 8 de la Ley 1581 de 2012, puedes:</p>
+            <ul className="list-inside list-disc space-y-2 leading-7 text-slate-300">
+              <li>Conocer, actualizar y rectificar tus datos.</li>
+              <li>Solicitar prueba de la autorización que nos diste.</li>
+              <li>Ser informado sobre el uso que les damos.</li>
+              <li>Revocar la autorización y pedir la supresión de tus datos.</li>
+              <li>Acceder gratuitamente a tus datos.</li>
+              <li>Presentar quejas ante la Superintendencia de Industria y Comercio (SIC).</li>
             </ul>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-semibold text-white mb-4">5. Retención</h2>
-            <p className="text-slate-300 leading-7">
-              Datos de cuenta: mientras la cuenta esté activa + 2 años de inactividad.<br />
-              Logs de seguridad: 12 meses.<br />
-              Analítica agregada: anonimizada a los 24 meses.
+            <p className="mt-3 leading-7 text-slate-300">
+              Para ejercerlos, escribe a <Mail /> con el asunto &ldquo;Habeas data&rdquo;. Respondemos las consultas en máximo 10 días hábiles y los reclamos
+              en máximo 15 días hábiles, como establece la ley.
             </p>
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-white mb-4">6. Tus derechos (GDPR / Ley 25.326)</h2>
-            <ul className="space-y-2 text-slate-300 leading-7 list-disc list-inside">
-              <li>Acceso, rectificación, supresión, limitación, portabilidad.</li>
-              <li>Oposición al tratamiento basado en interés legítimo.</li>
-              <li>Retirar consentimiento (analítica) en cualquier momento.</li>
-              <li>Reclamación ante la Superintendencia de Industria y Comercio (SIC) de Colombia, según la Ley 1581 de 2012.</li>
+            <h2 className="mb-4 text-xl font-semibold text-white">7. Seguridad</h2>
+            <p className="leading-7 text-slate-300">
+              Toda la comunicación va cifrada por HTTPS. Las contraseñas se guardan con bcrypt, las sesiones usan tokens con caducidad y el inicio de sesión
+              tiene límite de intentos. Ningún sistema es infalible: si detectamos un incidente que afecte tus datos, te lo comunicaremos y lo reportaremos a la SIC
+              cuando corresponda.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="mb-4 text-xl font-semibold text-white">8. Cookies y medición</h2>
+            <ul className="list-inside list-disc space-y-2 leading-7 text-slate-300">
+              <li><strong>Necesarias:</strong> mantener tu sesión iniciada y recordar tu idioma.</li>
+              <li><strong>Seguridad:</strong> Cloudflare usa cookies técnicas para proteger el sitio frente a bots y ataques.</li>
+              <li>
+                <strong>Rendimiento:</strong> usamos Vercel Speed Insights, que mide la velocidad de carga de forma agregada y sin cookies.
+              </li>
             </ul>
-            <p className="mt-3 text-slate-300">Ejercicio: escribe a <a href="mailto:hola@capitalfourge.com" className="text-emerald-200 hover:underline">hola@capitalfourge.com</a> con asunto &ldquo;Derechos ARCO / GDPR&rdquo;.</p>
+            <p className="mt-3 leading-7 text-slate-300">No usamos cookies de publicidad ni de seguimiento entre sitios.</p>
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-white mb-4">7. Seguridad</h2>
-            <p className="text-slate-300 leading-7">
-              HTTPS obligatorio, contraseñas con bcrypt (costo 12), JWT con rotación de refresh tokens,
-              rate-limiting en autenticación, headers de seguridad (CSP, HSTS, X-Frame-Options).
-            </p>
+            <h2 className="mb-4 text-xl font-semibold text-white">9. Menores de edad</h2>
+            <p className="leading-7 text-slate-300">La Plataforma es para mayores de 18 años. No recopilamos a sabiendas datos de menores.</p>
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-white mb-4">8. Cookies y analítica</h2>
-            <p className="text-slate-300 leading-7 mb-3">
-              Usamos cookies estrictamente necesarias (sesión, CSRF) y, con tu consentimiento,
-              <a href="https://vercel.com/analytics" target="_blank" rel="noopener noreferrer" className="text-emerald-200 hover:underline">Vercel Analytics</a>
-              (sin cookies, privacy-first) para métricas agregadas de visita. Puedes rechazar la analítica en el banner.
+            <h2 className="mb-4 text-xl font-semibold text-white">10. Cambios en esta política</h2>
+            <p className="leading-7 text-slate-300">
+              Publicaremos cualquier cambio en esta página con su fecha de actualización. Si cambian las finalidades del tratamiento, te pediremos una nueva autorización.
+              Última actualización: <time dateTime={UPDATED.iso}>{UPDATED.label}</time>.
             </p>
           </section>
+        </div>
 
-          <section>
-            <h2 className="text-xl font-semibold text-white mb-4">9. Cambios en esta política</h2>
-            <p className="text-slate-300 leading-7">
-              Notificaremos cambios materiales por email y/o banner en la plataforma con 30 días de antelación.
-              Última actualización: <time dateTime="2026-11-27">27 de noviembre de 2026</time>.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-semibold text-white mb-4">10. Contacto</h2>
-            <p className="text-slate-300 leading-7">
-              Dudas o ejercicios de derechos: <a href="mailto:hola@capitalfourge.com" className="text-emerald-200 hover:underline">hola@capitalfourge.com</a>.
-            </p>
-          </section>
-        </motion.div>
-
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2 }} className="mt-10 text-center">
+        <div className="mt-10 text-center">
           <Link href="/" className="inline-flex items-center gap-2 font-medium text-white transition hover:text-emerald-200">
             <ArrowLeft className="h-4 w-4" />
             Volver al inicio
           </Link>
-        </motion.div>
+        </div>
       </div>
     </main>
   );

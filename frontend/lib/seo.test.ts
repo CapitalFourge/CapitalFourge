@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/headers", () => ({ headers: vi.fn(), cookies: vi.fn() }));
 
-import { detectServerLocale, isSpanishCountry } from "@/lib/i18n/locale";
+import { detectServerLocale, isSpanishCountry, visitorCountry } from "@/lib/i18n/locale";
 import { PAGES, buildPageMetadata, languageAlternates, localizedPath } from "@/lib/seo";
 import sitemap from "@/app/sitemap";
 
@@ -23,6 +23,14 @@ describe("idioma decidido en el servidor", () => {
   it("un navegador en inglés desde otro país recibe inglés", () => {
     expect(detectServerLocale("en-US,en;q=0.9", "US")).toBe("en");
     expect(detectServerLocale("pt-BR", null)).toBe("en");
+  });
+
+  it("toma el país de Cloudflare antes que el de Vercel (Vercel solo ve el nodo de Cloudflare)", () => {
+    const h = (o: Record<string, string>) => ({ get: (n: string) => o[n] ?? null });
+    expect(visitorCountry(h({ "cf-ipcountry": "CO", "x-vercel-ip-country": "US" }))).toBe("CO");
+    expect(visitorCountry(h({ "cf-ipcountry": "XX", "x-vercel-ip-country": "MX" }))).toBe("MX");
+    expect(visitorCountry(h({ "x-vercel-ip-country": "ES" }))).toBe("ES");
+    expect(visitorCountry(h({}))).toBeNull();
   });
 
   it("reconoce países hispanohablantes", () => {

@@ -42,7 +42,18 @@ export function localeFromAcceptLanguage(header: string | null | undefined): Loc
   return langs.some((l) => l.startsWith("es")) ? "es" : "en";
 }
 
-/** Países hispanohablantes (ISO 3166-1 alfa-2). Vercel envía el país del visitante en x-vercel-ip-country. */
+/**
+ * País del visitante. La web pasa por Cloudflare antes de Vercel: Vercel solo ve la IP de Cloudflare,
+ * así que x-vercel-ip-country da el país del nodo de Cloudflare, no el del visitante. CF-IPCountry sí
+ * trae el país real ("XX" desconocido, "T1" red Tor); x-vercel-ip-country queda como respaldo.
+ */
+export function visitorCountry(headers: { get(name: string): string | null }): string | null {
+  const cf = headers.get("cf-ipcountry");
+  if (cf && /^[A-Z]{2}$/i.test(cf) && !["XX", "T1"].includes(cf.toUpperCase())) return cf.toUpperCase();
+  return headers.get("x-vercel-ip-country");
+}
+
+/** Países hispanohablantes (ISO 3166-1 alfa-2). */
 const SPANISH_COUNTRIES = new Set([
   "AR", "BO", "CL", "CO", "CR", "CU", "DO", "EC", "ES", "GQ", "GT", "HN", "MX", "NI", "PA", "PE", "PR", "PY", "SV", "UY", "VE",
 ]);

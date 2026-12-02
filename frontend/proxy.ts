@@ -1,13 +1,13 @@
 // Decide el idioma de cada petición en el servidor, antes de renderizar.
 //
 // Orden: ?lang=es|en en la URL (enlaces hreflang y cambio de idioma) → cookie cf_lang (elección
-// guardada) → Accept-Language + país del visitante (Vercel: x-vercel-ip-country).
+// guardada) → Accept-Language + país del visitante (CF-IPCountry de Cloudflare; Vercel como respaldo).
 // El resultado viaja al layout en la cabecera x-cf-locale; así el HTML llega ya en su idioma y el
 // navegador no lo cambia después (antes Googlebot, con zona horaria de EE. UU., veía la web en inglés).
 
 import { NextResponse, type NextRequest } from "next/server";
 
-import { LOCALE_COOKIE, LOCALE_HEADER, detectServerLocale, normalizeLocale } from "@/lib/i18n/locale";
+import { LOCALE_COOKIE, LOCALE_HEADER, detectServerLocale, normalizeLocale, visitorCountry } from "@/lib/i18n/locale";
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
 
@@ -17,7 +17,7 @@ export function proxy(request: NextRequest) {
   const locale =
     fromUrl ??
     fromCookie ??
-    detectServerLocale(request.headers.get("accept-language"), request.headers.get("x-vercel-ip-country"));
+    detectServerLocale(request.headers.get("accept-language"), visitorCountry(request.headers));
 
   const headers = new Headers(request.headers);
   headers.set(LOCALE_HEADER, locale);

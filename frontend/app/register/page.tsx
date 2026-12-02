@@ -150,6 +150,27 @@ export default function RegisterPage() {
                   </p>
                 </div>
 
+                {/* Autorización previa y expresa para tratar datos personales (Ley 1581 de 2012, art. 9) */}
+                <label className="flex cursor-pointer items-start gap-3 text-sm leading-6 text-slate-300">
+                  <input
+                    type="checkbox"
+                    name="consent"
+                    required
+                    className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-[var(--brand)]"
+                  />
+                  <span>
+                    {A.consentBefore}
+                    <Link href="/terms" target="_blank" className="text-white underline underline-offset-2 hover:text-emerald-200">
+                      {A.consentTerms}
+                    </Link>
+                    {A.consentMiddle}
+                    <Link href="/privacy" target="_blank" className="text-white underline underline-offset-2 hover:text-emerald-200">
+                      {A.consentPrivacy}
+                    </Link>
+                    {A.consentAfter}
+                  </span>
+                </label>
+
                 <Button
                   disabled={loading}
                   className="h-14 w-full rounded-2xl bg-emerald-300 text-sm font-semibold text-slate-950 hover:bg-emerald-200"

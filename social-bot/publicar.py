@@ -65,44 +65,71 @@ def http_real(metodo, url, params=None, cabeceras=None, archivo=None) -> dict:
 
 
 class Instagram:
-    """Publica un Reel con subida reanudable de archivo local (API de Instagram con inicio de sesión de Facebook)."""
+    """Publica un Reel con subida reanudable de archivo local (API de Instagram con inicio de sesión de Facebook).
+
+    `progreso` es la entrada de esta red en estado.json y `guardar` la escribe en disco: el id del contenedor se
+    guarda antes de media_publish para no publicar dos veces si se pierde la respuesta.
+    """
 
     def __init__(self, user_id, token, version=VERSION_API, http=http_real,
-                 dormir=time.sleep, espera=30, intentos=10):
+                 dormir=time.sleep, espera=30, intentos=10, progreso=None, guardar=lambda: None):
         self.user_id, self.token, self.version = user_id, token, version
         self.http, self.dormir, self.espera, self.intentos = http, dormir, espera, intentos
+        self.progreso, self.guardar = ({} if progreso is None else progreso), guardar
+        self.base = f"https://graph.facebook.com/{version}"
+        self.auth = {"Authorization": f"Bearer {token}"}
 
     def publicar(self, video: Path, texto: str) -> str:
-        base = f"https://graph.facebook.com/{self.version}"
-        auth = {"Authorization": f"Bearer {self.token}"}
-        contenedor = self.http("POST", f"{base}/{self.user_id}/media",
-                               {"media_type": "REELS", "upload_type": "resumable", "caption": texto}, auth)
-        cid = contenedor["id"]
+        cid = self.progreso.get("contenedor")
+        estado = self._estado(cid) if cid else None
+        if estado == "PUBLISHED":
+            # Se publicó en una ejecución anterior aunque se perdió la respuesta; el contenedor no da el id del medio.
+            return f"contenedor {cid}"
+        if estado != "FINISHED":
+            if estado != "IN_PROGRESS":
+                cid = self._crear_y_subir(video, texto)
+            self._esperar(cid)
+            self.progreso["contenedor"] = cid
+            self.guardar()
+        return str(self.http("POST", f"{self.base}/{self.user_id}/media_publish", {"creation_id": cid},
+                             self.auth)["id"])
+
+    def _crear_y_subir(self, video: Path, texto: str) -> str:
+        contenedor = self.http("POST", f"{self.base}/{self.user_id}/media",
+                               {"media_type": "REELS", "upload_type": "resumable", "caption": texto}, self.auth)
+        destino = urllib.parse.urlparse(contenedor["uri"])
+        if destino.scheme != "https" or not destino.hostname.endswith(".facebook.com"):
+            raise ErrorBot(f"Instagram devolvió una dirección de subida inesperada ({destino.hostname}); no se envía el token.")
         self.http("POST", contenedor["uri"], None,
                   {"Authorization": f"OAuth {self.token}", "offset": "0",
                    "file_size": str(video.stat().st_size)}, video)
+        return contenedor["id"]
+
+    def _estado(self, cid) -> str | None:
+        return self.http("GET", f"{self.base}/{cid}", {"fields": "status_code"}, self.auth).get("status_code")
+
+    def _esperar(self, cid):
         for _ in range(self.intentos):
-            estado = self.http("GET", f"{base}/{cid}", {"fields": "status_code"}, auth).get("status_code")
+            estado = self._estado(cid)
             if estado == "FINISHED":
-                break
+                return
             if estado in ("ERROR", "EXPIRED"):
                 raise ErrorBot(f"Instagram no pudo procesar el video (status_code={estado}).")
             self.dormir(self.espera)
-        else:
-            raise ErrorBot(f"Tiempo agotado: Instagram no terminó de procesar el video "
-                           f"tras {self.intentos * self.espera} segundos.")
-        return str(self.http("POST", f"{base}/{self.user_id}/media_publish", {"creation_id": cid}, auth)["id"])
+        raise ErrorBot(f"Tiempo agotado: Instagram no terminó de procesar el video "
+                       f"tras {self.intentos * self.espera} segundos.")
 
 
-def _instagram(cfg, http, dormir):
+def _instagram(cfg, http, dormir, progreso, guardar):
     for clave in ("IG_USER_ID", "IG_ACCESS_TOKEN"):
         if not cfg.get(clave):
             raise ErrorBot(f"Falta {clave} en social-bot/.env.")
     return Instagram(cfg["IG_USER_ID"], cfg["IG_ACCESS_TOKEN"], cfg.get("IG_API_VERSION") or VERSION_API,
-                     http, dormir)
+                     http, dormir, progreso=progreso, guardar=guardar)
 
 
-# Cada red: nombre -> fábrica(cfg, http, dormir) que devuelve un objeto con publicar(video, texto) -> str.
+# Cada red: nombre -> fábrica(cfg, http, dormir, progreso, guardar) que devuelve un objeto con
+# publicar(video, texto) -> str. `progreso` es la entrada de la red en estado.json y `guardar()` la escribe.
 # Fase 2: añadir aquí "tiktok", "youtube" y "x".
 REGISTRO = {"instagram": _instagram}
 
@@ -173,10 +200,24 @@ def main(argv=None, *, env: Path = AQUI / ".env", http=http_real, dormir=time.sl
         avisos.append(ocultar(f"{momento:%Y-%m-%d %H:%M} | video: {video} | red: {red} | error: {error}"))
         anotar(f"AVISO {video} [{red}]: {error}")
 
+    candado = None if simular else cola / "bot.lock"
     try:
+        if candado:
+            try:
+                open(candado, "x").close()
+            except FileExistsError:
+                if time.time() - candado.stat().st_mtime < 3600:
+                    candado = None
+                    avisar("-", "-", "otra ejecución del bot está en marcha (bot.lock); no se hace nada.")
+                    return 1
+                candado.touch()  # candado de una ejecución interrumpida hace más de una hora
         codigo = 0
         estado_ruta = cola / "estado.json"
         estado = json.loads(estado_ruta.read_text(encoding="utf-8")) if estado_ruta.exists() else {}
+
+        def guardar_estado():
+            estado_ruta.write_text(json.dumps(estado, indent=2, ensure_ascii=False), encoding="utf-8")
+
         video = None
         for candidato in sorted((cola / "pendientes").glob("*.mp4"), key=lambda p: p.name):
             if candidato.with_suffix(".txt").exists():
@@ -190,7 +231,8 @@ def main(argv=None, *, env: Path = AQUI / ".env", http=http_real, dormir=time.sl
         contenido = video.with_suffix(".txt").read_text(encoding="utf-8")
         hechas = estado.setdefault(video.name, {})
         for red in redes:
-            if red in hechas:
+            progreso = hechas.setdefault(red, {})
+            if "id" in progreso:
                 anotar(f"{video.name} ya estaba publicado en {red}; no se repite.")
                 continue
             try:
@@ -202,13 +244,13 @@ def main(argv=None, *, env: Path = AQUI / ".env", http=http_real, dormir=time.sl
                 if simular:
                     anotar(f"[simulación] Publicaría {video.name} en {red} con este texto:\n{texto}")
                     continue
-                referencia = registro[red](cfg, http, dormir).publicar(video, texto)
+                referencia = registro[red](cfg, http, dormir, progreso, guardar_estado).publicar(video, texto)
             except Exception as e:
                 codigo = 1
                 avisar(video.name, red, e if isinstance(e, ErrorBot) else f"{type(e).__name__}: {e}")
                 continue
-            hechas[red] = {"fecha": momento.isoformat(timespec="seconds"), "id": referencia}
-            estado_ruta.write_text(json.dumps(estado, indent=2, ensure_ascii=False), encoding="utf-8")
+            progreso.update(fecha=momento.isoformat(timespec="seconds"), id=referencia)
+            guardar_estado()
             anotar(f"Publicado {video.name} en {red}: {referencia}")
 
         if codigo == 0:
@@ -228,10 +270,12 @@ def main(argv=None, *, env: Path = AQUI / ".env", http=http_real, dormir=time.sl
             with open(cola / "bot.log", "a", encoding="utf-8") as f:
                 f.write("".join(f"{linea}\n" for linea in log))
             if avisos:
-                with open(cola / "AVISO.txt", "a", encoding="utf-8") as f:
+                with open(cola / "AVISO.txt", "w", encoding="utf-8") as f:
                     f.write("".join(f"{aviso}\n" for aviso in avisos))
             else:
                 (cola / "AVISO.txt").unlink(missing_ok=True)
+            if candado:
+                candado.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

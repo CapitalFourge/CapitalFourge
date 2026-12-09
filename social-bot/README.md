@@ -31,15 +31,21 @@ subir el video desde tu ordenador (subida reanudable a `rupload.facebook.com`) s
    `instagram_basic`, `instagram_content_publish`, `pages_show_list`, `pages_read_engagement`.
 4. Copia el token en `IG_ACCESS_TOKEN` del `.env`. No caduca, pero deja de valer si lo revocas, cambias permisos o
    quitas activos al usuario del sistema. En ese caso `AVISO.txt` te pedirá generar uno nuevo: repite este paso.
+5. **Si el token se filtra** (captura, chat, repositorio…), revócalo en esa misma pantalla del usuario del sistema
+   (**Revocar tokens**) y genera otro. Como no caduca, nadie más lo invalidará por ti.
 
 ### Sacar `IG_USER_ID`
 
-Pega esto en el navegador (con tu token) y copia el `id` de `instagram_business_account`:
+En una terminal, con tu token, y copia el `id` de `instagram_business_account`
+(o usa el Explorador de la API Graph). No pegues el token en la barra del navegador: queda en el historial.
 
-`https://graph.facebook.com/v27.0/me/accounts?fields=name,instagram_business_account&access_token=TU_TOKEN`
+```
+curl -H "Authorization: Bearer TU_TOKEN" "https://graph.facebook.com/v27.0/me/accounts?fields=name,instagram_business_account"
+```
 
 Copia `.env.example` como `.env` dentro de `social-bot/` y rellena `COLA_DIR`, `IG_USER_ID` e `IG_ACCESS_TOKEN`.
-Nunca compartas ni subas el `.env`.
+Nunca compartas ni subas el `.env`, ni hagas capturas donde se vea el token. No dejes `social-bot/` ni `COLA_DIR`
+en una carpeta sincronizada o compartida (OneDrive, Google Drive…).
 
 ## 4. Preparar la cola
 
@@ -81,9 +87,14 @@ Cuando esté bien, ejecútalo sin `--simular` para publicar de verdad.
 ## 6. Qué deja el bot en `COLA_DIR`
 
 - `bot.log`: lo que hizo en cada ejecución (nunca incluye el token).
-- `AVISO.txt`: aparece solo si algo falla (fecha, video, red y error). Se borra solo cuando una ejecución sale bien del todo.
+- `AVISO.txt`: aparece solo si algo falla (fecha, video, red y error) y muestra lo de la última ejecución.
+  Se borra solo cuando una ejecución sale bien del todo.
   Si un video no tiene `.txt`, se salta, se avisa y se publica el siguiente.
 - `estado.json`: en qué redes se publicó cada video. Si una red falla, al día siguiente solo se reintenta esa red.
+  Guarda también el contenedor de Instagram antes de publicarlo: si se corta la conexión justo al publicar,
+  al día siguiente el bot comprueba si ya salió y no lo publica dos veces.
+- `bot.lock`: existe mientras el bot está en marcha, para que dos ejecuciones a la vez no publiquen el mismo video.
+  Si quedó de una ejecución interrumpida, se ignora pasada una hora.
 
 El script termina con código 0 si todo fue bien (o la cola está vacía) y distinto de 0 si algo falló.
 

@@ -1,5 +1,6 @@
 import io
 import json
+import os
 import urllib.error
 from datetime import datetime
 
@@ -15,22 +16,29 @@ AHORA = datetime(2026, 12, 9, 8, 0, 0)
 class HttpFalso:
     """Imita las respuestas de Instagram y apunta cada llamada."""
 
-    def __init__(self, estados=("FINISHED",), error=None):
+    def __init__(self, estados=("FINISHED",), error=None, corte_en_publish=False, uri=None):
         self.llamadas = []
         self.estados = list(estados)
         self.error = error
+        self.corte_en_publish = corte_en_publish
+        self.uri = uri or "https://rupload.facebook.com/ig-api-upload/v27.0/C1"
 
     def __call__(self, metodo, url, params=None, cabeceras=None, archivo=None):
         self.llamadas.append((metodo, url, params, cabeceras, archivo))
         if self.error:
             raise self.error
         if url.endswith("/media"):
-            return {"id": "C1", "uri": "https://rupload.facebook.com/ig-api-upload/v27.0/C1"}
+            return {"id": "C1", "uri": self.uri}
         if "rupload" in url:
             return {"success": True, "message": "Upload successful."}
         if url.endswith("/media_publish"):
+            if self.corte_en_publish:  # Meta publica pero la respuesta no llega
+                raise ErrorBot("No se pudo conectar con graph.facebook.com: timed out")
             return {"id": "M1"}
         return {"status_code": self.estados.pop(0) if len(self.estados) > 1 else self.estados[0]}
+
+    def creaciones(self):
+        return [c for c in self.llamadas if c[1].endswith("/media")]
 
     def publicaciones(self):
         return [c for c in self.llamadas if c[1].endswith("/media_publish")]
@@ -117,7 +125,7 @@ def test_fallo_de_instagram_deja_el_video_y_avisa(bot, http):
 def test_solo_reintenta_la_red_que_fallo(bot):
     bot.configurar("instagram,falsa")
     falsa = RedFalsa()
-    registro = {**publicar.REGISTRO, "falsa": lambda cfg, http, dormir: falsa}
+    registro = {**publicar.REGISTRO, "falsa": lambda *args: falsa}
     bot.video("001-a")
 
     assert bot.correr(HttpFalso(estados=("ERROR",)), registro=registro) == 1
@@ -228,3 +236,69 @@ def test_texto_de_mas_de_2200_caracteres_no_se_publica(bot):
     assert http.llamadas == []
     assert (bot.pend / "001-a.mp4").exists()
     assert "2201 caracteres" in bot.leer("AVISO.txt")
+
+
+def test_respuesta_perdida_de_media_publish_no_duplica_el_reel(bot):
+    bot.video("001-a")
+    http1 = HttpFalso(corte_en_publish=True)
+    assert bot.correr(http1) == 1
+    assert json.loads(bot.leer("estado.json"))["001-a.mp4"]["instagram"] == {"contenedor": "C1"}
+    assert (bot.pend / "001-a.mp4").exists()
+
+    http2 = HttpFalso(estados=("PUBLISHED",))
+    assert bot.correr(http2) == 0
+    assert http2.creaciones() == [] and http2.publicaciones() == []
+    assert len(http1.publicaciones()) + len(http2.publicaciones()) == 1
+    assert json.loads(bot.leer("estado.json"))["001-a.mp4"]["instagram"]["id"] == "contenedor C1"
+    assert (bot.publ / "001-a.mp4").exists()
+
+
+def test_contenedor_listo_de_ayer_solo_se_publica(bot):
+    bot.video("001-a")
+    assert bot.correr(HttpFalso(corte_en_publish=True)) == 1
+    http = HttpFalso(estados=("FINISHED",))
+    assert bot.correr(http) == 0
+    assert http.creaciones() == [] and len(http.publicaciones()) == 1
+
+
+def test_contenedor_caducado_se_crea_de_nuevo(bot):
+    bot.video("001-a")
+    assert bot.correr(HttpFalso(corte_en_publish=True)) == 1
+    http = HttpFalso(estados=("EXPIRED", "FINISHED"))
+    assert bot.correr(http) == 0
+    assert len(http.creaciones()) == 1 and len(http.publicaciones()) == 1
+
+
+def test_no_envia_el_token_a_una_uri_de_subida_ajena(bot):
+    bot.video("001-a")
+    http = HttpFalso(uri="https://ejemplo.com/subida")
+    assert bot.correr(http) == 1
+    assert not any("ejemplo.com" in c[1] for c in http.llamadas)
+    assert "dirección de subida inesperada" in bot.leer("AVISO.txt")
+
+
+def test_otra_ejecucion_en_marcha_no_publica(bot):
+    bot.video("001-a")
+    (bot.cola / "bot.lock").touch()
+    http = HttpFalso()
+    assert bot.correr(http) == 1
+    assert http.llamadas == [] and (bot.pend / "001-a.mp4").exists()
+    assert "otra ejecución" in bot.leer("AVISO.txt")
+    assert (bot.cola / "bot.lock").exists()
+
+
+def test_candado_viejo_no_bloquea_y_se_borra_al_terminar(bot):
+    bot.video("001-a")
+    candado = bot.cola / "bot.lock"
+    candado.touch()
+    hace_dos_horas = candado.stat().st_mtime - 7200
+    os.utime(candado, (hace_dos_horas, hace_dos_horas))
+    assert bot.correr() == 0
+    assert not candado.exists() and (bot.publ / "001-a.mp4").exists()
+
+
+def test_aviso_solo_guarda_la_ultima_ejecucion(bot):
+    bot.video("001-a")
+    (bot.cola / "AVISO.txt").write_text("aviso de otro día", encoding="utf-8")
+    assert bot.correr(HttpFalso(estados=("ERROR",))) == 1
+    assert "aviso de otro día" not in bot.leer("AVISO.txt")

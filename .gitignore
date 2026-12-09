@@ -57,6 +57,7 @@ Thumbs.db
 # Environment Variables
 .env
 .env*.local
+social-bot/token.json
 
 # Node/React
 node_modules/

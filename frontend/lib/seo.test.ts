@@ -80,4 +80,38 @@ describe("metadatos", () => {
     expect(entries.map((e) => e.url)).toContain("https://www.capitalfourge.com/about?lang=en");
     expect(entries.every((e) => !e.url.includes("/dashboard"))).toBe(true);
   });
+
+  it("/login no se indexa ni sale en el sitemap; /register sí", () => {
+    const urls = sitemap().map((e) => e.url);
+    expect(urls.some((u) => u.includes("/login"))).toBe(false);
+    expect(urls).toContain("https://www.capitalfourge.com/register");
+    expect(buildPageMetadata(PAGES.login, "es").robots).toEqual({ index: false, follow: true });
+  });
+
+  it("el lastmod del sitemap es fijo, no la hora de cada petición", () => {
+    const a = sitemap();
+    const b = sitemap();
+    expect(a[0].lastModified).toEqual(b[0].lastModified);
+    expect(new Date(a[0].lastModified!).toISOString()).toBe("2026-12-02T00:00:00.000Z");
+  });
+
+  it("los títulos en español usan las palabras que se buscan", () => {
+    expect(PAGES.home.es.title).toBe("Simulador de bolsa gratis con dinero ficticio | Capital Fourge");
+    expect(PAGES.about.es.title).toBe("Quiénes somos: simulador de inversión hecho en Barranquilla");
+    expect(PAGES.publicPortfolios.es.title).toBe("Ranking de portafolios de inversión con mejor rendimiento");
+    expect(PAGES.register.es.title).toBe("Crea tu cuenta gratis en el simulador de bolsa");
+    expect(PAGES.home.es.description).toMatch(/^Simulador de bolsa gratis: /);
+    expect(PAGES.terms.es.description).toMatch(/simulador de inversión con dinero ficticio/);
+    expect(buildPageMetadata(PAGES.about, "es").openGraph).toMatchObject({
+      title: "Quiénes somos: simulador de inversión hecho en Barranquilla | Capital Fourge",
+    });
+  });
+
+  it("los textos en inglés no cambian", () => {
+    expect(PAGES.home.en.title).toBe("Capital Fourge · Investment simulator with play money");
+    expect(PAGES.about.en.title).toBe("About us");
+    expect(PAGES.publicPortfolios.en.title).toBe("Portfolio leaderboard");
+    expect(PAGES.register.en.title).toBe("Create your free account");
+    expect(PAGES.terms.en.description).toBe("Terms and conditions of use for Capital Fourge.");
+  });
 });

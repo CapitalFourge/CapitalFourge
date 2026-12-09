@@ -106,15 +106,16 @@ function RotatingWord({ words }: { words: readonly string[] }) {
     return () => clearInterval(t);
   }, [reduce]);
   return (
+    // Sin mode="wait": la palabra que entra y la que sale se animan a la vez, superpuestas, y el hueco nunca queda vacío.
     <span className="relative block h-[1.12em] overflow-hidden">
-      <AnimatePresence mode="wait" initial={false}>
+      <AnimatePresence initial={false}>
         <motion.span
           key={words[word]}
           initial={reduce ? false : { y: "105%" }}
           animate={{ y: "0%" }}
           exit={{ y: "-105%" }}
           transition={{ duration: 0.38, ease: EASE }}
-          className="block pb-[0.08em]"
+          className="absolute inset-x-0 top-0 block pb-[0.08em]"
           style={{ color: WORDS[word].color }}
         >
           {words[word]}

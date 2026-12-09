@@ -1,0 +1,16 @@
+# Capital Fourge · Simulador de inversión con dinero ficticio
+
+> Aprende a invertir sin arriesgar tu dinero: arma portafolios y opera acciones, ETF, cripto, divisas y materias primas con precios reales y dinero ficticio.
+
+## Pages
+
+- [Inicio](https://www.capitalfourge.com/): qué es el simulador y cómo funciona en tres pasos
+- [Ranking de portafolios](https://www.capitalfourge.com/public-portfolios): portafolios públicos con mejor rendimiento
+- [Nosotros](https://www.capitalfourge.com/about): quiénes somos y por qué creamos Capital Fourge
+- [Crear cuenta](https://www.capitalfourge.com/register): registro gratis, sin tarjeta
+
+## Optional
+
+- [Términos y condiciones](https://www.capitalfourge.com/terms)
+- [Política de privacidad](https://www.capitalfourge.com/privacy)
+- [English version](https://www.capitalfourge.com/?lang=en)

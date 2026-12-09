@@ -14,14 +14,13 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import date, datetime
+from datetime import datetime
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 AVISO_LEGAL = ("Contenido educativo. No es una recomendación de inversión. "
                "Invertir conlleva riesgo de pérdida.")
 LIMITE_TEXTO = {"instagram": 2200}
-DIAS_RENOVAR_TOKEN = 30
 VERSION_API = "v27.0"
 SECCION = re.compile(r"^\[(instagram|tiktok|youtube|x)\][ \t]*$", re.M | re.I)
 
@@ -52,16 +51,21 @@ def http_real(metodo, url, params=None, cabeceras=None, archivo=None) -> dict:
     except urllib.error.HTTPError as e:
         cuerpo = e.read().decode("utf-8", errors="replace")
         try:
-            detalle = json.loads(cuerpo)["error"]["message"]
+            error = json.loads(cuerpo)["error"]
+            detalle = error["message"]
         except (ValueError, KeyError, TypeError):
-            detalle = cuerpo[:300]
+            error, detalle = {}, cuerpo[:300]
+        if error.get("code") == 190 or error.get("type") == "OAuthException":
+            raise ErrorBot("El token de acceso no es válido o se revocó: genera un token nuevo de usuario "
+                           "del sistema y ponlo en IG_ACCESS_TOKEN de social-bot/.env "
+                           f"(ver social-bot/README.md, paso 3). Detalle de Meta: {detalle}") from e
         raise ErrorBot(f"{host} respondió con error HTTP {e.code}: {detalle}") from e
     except urllib.error.URLError as e:
         raise ErrorBot(f"No se pudo conectar con {host}: {e.reason}") from e
 
 
 class Instagram:
-    """Publica un Reel con subida reanudable de archivo local (Instagram API con inicio de sesión de Instagram)."""
+    """Publica un Reel con subida reanudable de archivo local (API de Instagram con inicio de sesión de Facebook)."""
 
     def __init__(self, user_id, token, version=VERSION_API, http=http_real,
                  dormir=time.sleep, espera=30, intentos=10):
@@ -69,7 +73,7 @@ class Instagram:
         self.http, self.dormir, self.espera, self.intentos = http, dormir, espera, intentos
 
     def publicar(self, video: Path, texto: str) -> str:
-        base = f"https://graph.instagram.com/{self.version}"
+        base = f"https://graph.facebook.com/{self.version}"
         auth = {"Authorization": f"Bearer {self.token}"}
         contenedor = self.http("POST", f"{base}/{self.user_id}/media",
                                {"media_type": "REELS", "upload_type": "resumable", "caption": texto}, auth)
@@ -91,8 +95,9 @@ class Instagram:
 
 
 def _instagram(cfg, http, dormir):
-    if not cfg.get("IG_USER_ID"):
-        raise ErrorBot("Falta IG_USER_ID en social-bot/.env.")
+    for clave in ("IG_USER_ID", "IG_ACCESS_TOKEN"):
+        if not cfg.get(clave):
+            raise ErrorBot(f"Falta {clave} en social-bot/.env.")
     return Instagram(cfg["IG_USER_ID"], cfg["IG_ACCESS_TOKEN"], cfg.get("IG_API_VERSION") or VERSION_API,
                      http, dormir)
 
@@ -114,29 +119,6 @@ def leer_env(ruta: Path) -> dict:
     return cfg
 
 
-def token_vigente(cfg: dict, archivo_token: Path, http, hoy: date) -> str:
-    """Devuelve el token a usar; lo renueva si tiene más de 30 días. token.json manda sobre el .env."""
-    if archivo_token.exists():
-        datos = json.loads(archivo_token.read_text(encoding="utf-8"))
-        token, fecha = datos["access_token"], date.fromisoformat(datos["fecha"])
-    elif cfg.get("IG_ACCESS_TOKEN"):
-        # La fecha real del token del .env no se conoce: se cuenta desde el primer uso.
-        token, fecha = cfg["IG_ACCESS_TOKEN"], hoy
-        _guardar_token(archivo_token, token, fecha)
-    else:
-        raise ErrorBot("Falta IG_ACCESS_TOKEN en social-bot/.env.")
-    if (hoy - fecha).days > DIAS_RENOVAR_TOKEN:
-        respuesta = http("GET", "https://graph.instagram.com/refresh_access_token",
-                         {"grant_type": "ig_refresh_token", "access_token": token})
-        token = respuesta["access_token"]
-        _guardar_token(archivo_token, token, hoy)
-    return token
-
-
-def _guardar_token(archivo_token: Path, token: str, fecha: date):
-    archivo_token.write_text(json.dumps({"access_token": token, "fecha": fecha.isoformat()}), encoding="utf-8")
-
-
 def texto_para(red: str, contenido: str) -> str:
     """Texto de la red (su sección o, sin secciones, todo) con el aviso legal una sola vez al final."""
     partes = SECCION.split(contenido)
@@ -151,8 +133,7 @@ def texto_para(red: str, contenido: str) -> str:
     return f"{texto}\n\n{AVISO_LEGAL}"
 
 
-def main(argv=None, *, env: Path = AQUI / ".env", archivo_token: Path = AQUI / "token.json",
-         http=http_real, dormir=time.sleep, ahora=datetime.now, registro=REGISTRO) -> int:
+def main(argv=None, *, env: Path = AQUI / ".env", http=http_real, dormir=time.sleep, ahora=datetime.now, registro=REGISTRO) -> int:
     parser = argparse.ArgumentParser(description="Publica el siguiente video de la cola.")
     parser.add_argument("--simular", action="store_true", help="recorre el flujo sin red y sin mover archivos")
     simular = parser.parse_args(argv).simular
@@ -221,9 +202,6 @@ def main(argv=None, *, env: Path = AQUI / ".env", archivo_token: Path = AQUI / "
                 if simular:
                     anotar(f"[simulación] Publicaría {video.name} en {red} con este texto:\n{texto}")
                     continue
-                if red == "instagram":
-                    cfg["IG_ACCESS_TOKEN"] = token_vigente(cfg, archivo_token, http, momento.date())
-                    secretos.append(cfg["IG_ACCESS_TOKEN"])
                 referencia = registro[red](cfg, http, dormir).publicar(video, texto)
             except Exception as e:
                 codigo = 1

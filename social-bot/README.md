@@ -3,32 +3,45 @@
 Cada día toma el siguiente video de una carpeta, lo publica como Reel en Instagram y lo pasa a `publicados/`.
 Es un solo script de Python (`publicar.py`) que usa solo la librería estándar: no hay que instalar nada.
 
-## 1. Crear la app de Meta (modo desarrollo, gratis)
+Usa la API de Instagram **con inicio de sesión de Facebook** (`graph.facebook.com`), porque es la que permite
+subir el video desde tu ordenador (subida reanudable a `rupload.facebook.com`) sin alojarlo en una web pública.
+
+## 1. Cuenta de Instagram y página de Facebook
 
 1. Tu cuenta de Instagram debe ser **profesional** (Empresa o Creador): en Instagram, Configuración > Tipo de cuenta.
-2. Entra en <https://developers.facebook.com/apps>, pulsa **Crear app** y elige el caso de uso
-   **Administrar mensajes y contenido en Instagram** (Instagram API con inicio de sesión de Instagram).
-3. Deja la app en **modo desarrollo**. No hace falta pasar la revisión de Meta para publicar en tu propia cuenta.
-4. En **Roles de la app > Roles**, añade tu cuenta de Instagram como **Evaluador de Instagram** y acepta la invitación
-   desde Instagram (Configuración > Apps y sitios web > Invitaciones de evaluador).
-5. En **Instagram > Configuración de la API con inicio de sesión de Instagram**, en "Generar tokens de acceso",
-   pulsa **Añadir cuenta**, inicia sesión y concede los permisos `instagram_business_basic` e
-   `instagram_business_content_publish`.
+2. Crea una **página de Facebook** para Capital Fourge (Facebook > Páginas > Crear nueva página).
+3. Une la página con la cuenta de Instagram: en la página, Configuración > Cuentas vinculadas > Instagram > Conectar
+   (o desde Instagram: Editar perfil > Página).
+4. Crea un **portfolio comercial** en <https://business.facebook.com> (Meta Business Suite) y añade la página y la
+   cuenta de Instagram (Configuración > Cuentas > Páginas / Cuentas de Instagram).
 
-## 2. Sacar `IG_USER_ID` y el token
+## 2. Crear la app de Meta (modo desarrollo, gratis)
 
-- En esa misma pantalla, pulsa **Generar token** junto a tu cuenta. Es un token **de larga duración (60 días)**.
-  Cópialo en `IG_ACCESS_TOKEN`. El bot lo renueva solo cuando tiene más de 30 días y guarda el nuevo en
-  `social-bot/token.json` (si ese archivo existe, manda sobre el `.env`).
-- La misma pantalla muestra el **ID de la cuenta de Instagram**. Si no lo ves, pégalo en el navegador
-  (con tu token) y copia el campo `user_id`:
-  `https://graph.instagram.com/v27.0/me?fields=user_id,username&access_token=TU_TOKEN`
-- Copia `.env.example` como `.env` dentro de `social-bot/` y rellena `COLA_DIR`, `IG_USER_ID` e `IG_ACCESS_TOKEN`.
-  Nunca compartas ni subas el `.env` ni `token.json`.
+1. En <https://developers.facebook.com/apps> pulsa **Crear app**, elige el tipo **Empresa** y asóciala a tu portfolio comercial.
+2. Añade el producto **API de Instagram** y, en él, la opción **con inicio de sesión de Facebook**.
+3. Deja la app en **modo desarrollo**: para publicar en tu propia cuenta no hace falta la revisión de Meta.
 
-Si el token caduca (más de 60 días sin que el bot se ejecute), genera otro, ponlo en `.env` y borra `token.json`.
+## 3. Token de usuario del sistema (no caduca)
 
-## 3. Preparar la cola
+1. En Meta Business Suite: **Configuración del negocio > Usuarios > Usuarios del sistema > Añadir**.
+   Ponle un nombre (por ejemplo `bot-reels`) y el rol **Administrador**.
+2. Con ese usuario seleccionado, **Asignar activos**: la app (control total), la página de Facebook y la cuenta de Instagram
+   (control total / administrar contenido).
+3. Pulsa **Generar token**, elige la app, caducidad **Nunca** y marca los permisos:
+   `instagram_basic`, `instagram_content_publish`, `pages_show_list`, `pages_read_engagement`.
+4. Copia el token en `IG_ACCESS_TOKEN` del `.env`. No caduca, pero deja de valer si lo revocas, cambias permisos o
+   quitas activos al usuario del sistema. En ese caso `AVISO.txt` te pedirá generar uno nuevo: repite este paso.
+
+### Sacar `IG_USER_ID`
+
+Pega esto en el navegador (con tu token) y copia el `id` de `instagram_business_account`:
+
+`https://graph.facebook.com/v27.0/me/accounts?fields=name,instagram_business_account&access_token=TU_TOKEN`
+
+Copia `.env.example` como `.env` dentro de `social-bot/` y rellena `COLA_DIR`, `IG_USER_ID` e `IG_ACCESS_TOKEN`.
+Nunca compartas ni subas el `.env`.
+
+## 4. Preparar la cola
 
 ```
 COLA_DIR\
@@ -54,7 +67,7 @@ COLA_DIR\
 - Instagram admite 2.200 caracteres contando ese aviso. Si te pasas, no publica y te avisa.
 - El video debe cumplir los requisitos de Reels de Meta (MP4, H.264, entre 3 s y 15 min, vertical 9:16 recomendado).
 
-## 4. Probar sin publicar
+## 5. Probar sin publicar
 
 Desde la carpeta del repositorio:
 
@@ -65,7 +78,7 @@ python social-bot\publicar.py --simular
 Muestra qué video y qué texto publicaría, sin conectarse a Internet ni mover archivos.
 Cuando esté bien, ejecútalo sin `--simular` para publicar de verdad.
 
-## 5. Qué deja el bot en `COLA_DIR`
+## 6. Qué deja el bot en `COLA_DIR`
 
 - `bot.log`: lo que hizo en cada ejecución (nunca incluye el token).
 - `AVISO.txt`: aparece solo si algo falla (fecha, video, red y error). Se borra solo cuando una ejecución sale bien del todo.
@@ -74,7 +87,7 @@ Cuando esté bien, ejecútalo sin `--simular` para publicar de verdad.
 
 El script termina con código 0 si todo fue bien (o la cola está vacía) y distinto de 0 si algo falló.
 
-## 6. Ejecutarlo cada día con el Programador de tareas de Windows
+## 7. Ejecutarlo cada día con el Programador de tareas de Windows
 
 En una terminal (cmd), cambiando las rutas por las tuyas (comprueba la de Python con `where python`):
 

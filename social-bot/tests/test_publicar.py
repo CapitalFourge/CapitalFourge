@@ -1,7 +1,7 @@
 import io
 import json
 import urllib.error
-from datetime import date, datetime
+from datetime import datetime
 
 import pytest
 
@@ -24,8 +24,6 @@ class HttpFalso:
         self.llamadas.append((metodo, url, params, cabeceras, archivo))
         if self.error:
             raise self.error
-        if "refresh_access_token" in url:
-            return {"access_token": "TOKEN-NUEVO-456", "token_type": "bearer", "expires_in": 5184000}
         if url.endswith("/media"):
             return {"id": "C1", "uri": "https://rupload.facebook.com/ig-api-upload/v27.0/C1"}
         if "rupload" in url:
@@ -53,13 +51,12 @@ def bot(tmp_path):
     (cola / "pendientes").mkdir(parents=True)
     (cola / "publicados").mkdir()
     env = tmp_path / ".env"
-    token = tmp_path / "token.json"
 
     class Bot:
         pass
 
     b = Bot()
-    b.cola, b.pend, b.publ, b.token = cola, cola / "pendientes", cola / "publicados", token
+    b.cola, b.pend, b.publ = cola, cola / "pendientes", cola / "publicados"
 
     def configurar(redes="instagram"):
         env.write_text(f"COLA_DIR={cola}\nIG_USER_ID=1784\nIG_ACCESS_TOKEN={TOKEN}\nREDES={redes}\n",
@@ -71,7 +68,7 @@ def bot(tmp_path):
             (b.pend / f"{nombre}.txt").write_text(texto, encoding="utf-8")
 
     def correr(http=None, argv=(), ahora=AHORA, registro=None):
-        return main(list(argv), env=env, archivo_token=token, http=http or HttpFalso(),
+        return main(list(argv), env=env, http=http or HttpFalso(),
                     dormir=lambda s: None, ahora=lambda: ahora, registro=registro or publicar.REGISTRO)
 
     def leer(nombre):
@@ -80,7 +77,6 @@ def bot(tmp_path):
 
     b.configurar, b.video, b.correr, b.leer = configurar, video, correr, leer
     configurar()
-    token.write_text(json.dumps({"access_token": TOKEN, "fecha": "2026-12-01"}), encoding="utf-8")
     return b
 
 
@@ -105,7 +101,7 @@ def test_exito_mueve_a_publicados_registra_estado_y_borra_aviso(bot):
 
 
 @pytest.mark.parametrize("http", [
-    HttpFalso(error=ErrorBot("graph.instagram.com respondió con error HTTP 500: caído")),
+    HttpFalso(error=ErrorBot("graph.facebook.com respondió con error HTTP 500: caído")),
     HttpFalso(estados=("IN_PROGRESS", "ERROR")),
     HttpFalso(estados=("IN_PROGRESS",)),
 ], ids=["error_http", "status_error", "tiempo_agotado"])
@@ -170,7 +166,7 @@ def test_las_cuatro_llamadas_de_instagram_en_orden(bot):
     bot.video("001-a", "[instagram]\nMi reel\n[x]\nOtro")
     http = HttpFalso(estados=("IN_PROGRESS", "FINISHED"))
     assert bot.correr(http) == 0
-    base = "https://graph.instagram.com/v27.0"
+    base = "https://graph.facebook.com/v27.0"
     bearer = {"Authorization": f"Bearer {TOKEN}"}
     assert http.llamadas == [
         ("POST", f"{base}/1784/media",
@@ -181,32 +177,6 @@ def test_las_cuatro_llamadas_de_instagram_en_orden(bot):
         ("GET", f"{base}/C1", {"fields": "status_code"}, bearer, None),
         ("POST", f"{base}/1784/media_publish", {"creation_id": "C1"}, bearer, None),
     ]
-
-
-def test_renueva_token_con_mas_de_30_dias(bot):
-    bot.token.write_text(json.dumps({"access_token": TOKEN, "fecha": "2026-11-08"}), encoding="utf-8")
-    bot.video("001-a")
-    http = HttpFalso()
-    assert bot.correr(http) == 0
-    assert http.llamadas[0] == ("GET", "https://graph.instagram.com/refresh_access_token",
-                                {"grant_type": "ig_refresh_token", "access_token": TOKEN}, None, None)
-    assert json.loads(bot.token.read_text()) == {"access_token": "TOKEN-NUEVO-456", "fecha": "2026-12-09"}
-    assert http.llamadas[1][3] == {"Authorization": "Bearer TOKEN-NUEVO-456"}
-
-
-def test_no_renueva_token_con_30_dias_o_menos(bot):
-    bot.token.write_text(json.dumps({"access_token": TOKEN, "fecha": "2026-11-09"}), encoding="utf-8")
-    bot.video("001-a")
-    http = HttpFalso()
-    assert bot.correr(http) == 0
-    assert not any("refresh_access_token" in c[1] for c in http.llamadas)
-    assert json.loads(bot.token.read_text())["fecha"] == "2026-11-09"
-
-
-def test_sin_token_json_usa_el_del_env_y_lo_guarda(bot):
-    bot.token.unlink()
-    assert publicar.token_vigente({"IG_ACCESS_TOKEN": TOKEN}, bot.token, HttpFalso(), date(2026, 12, 9)) == TOKEN
-    assert json.loads(bot.token.read_text()) == {"access_token": TOKEN, "fecha": "2026-12-09"}
 
 
 def test_simular_no_usa_red_ni_mueve_archivos(bot, capsys):
@@ -220,18 +190,35 @@ def test_simular_no_usa_red_ni_mueve_archivos(bot, capsys):
     assert "Publicaría 001-a.mp4 en instagram" in salida and "Movería 001-a.mp4" in salida
 
 
-def test_token_nunca_aparece_en_log_ni_aviso(bot, monkeypatch, capsys):
-    """Error HTTP real (urlopen falso) cuyo cuerpo repite el token."""
+def _urlopen_con_error(error):
+    """urlopen falso que responde un error HTTP 400 de la API Graph."""
     def urlopen_falso(peticion, timeout):
-        cuerpo = json.dumps({"error": {"message": f"Invalid token {TOKEN}"}}).encode()
+        cuerpo = json.dumps({"error": error}).encode()
         raise urllib.error.HTTPError(peticion.full_url, 400, "Bad Request", {}, io.BytesIO(cuerpo))
+    return urlopen_falso
 
-    monkeypatch.setattr(publicar.urllib.request, "urlopen", urlopen_falso)
+
+def test_token_nunca_aparece_en_log_ni_aviso(bot, monkeypatch, capsys):
+    monkeypatch.setattr(publicar.urllib.request, "urlopen", _urlopen_con_error(
+        {"message": f"Invalid parameter {TOKEN}", "type": "GraphMethodException", "code": 100}))
     bot.video("001-a")
     assert bot.correr(publicar.http_real) == 1
     aviso, log = bot.leer("AVISO.txt"), bot.leer("bot.log")
     assert "error HTTP 400" in aviso
     assert TOKEN not in aviso and TOKEN not in log and TOKEN not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("error", [
+    {"message": "Error validating access token", "type": "OAuthException", "code": 190},
+    {"message": "Session has expired", "type": "OAuthException", "code": 102},
+], ids=["codigo_190", "oauth_exception"])
+def test_error_de_token_pide_generar_uno_nuevo(bot, monkeypatch, error):
+    monkeypatch.setattr(publicar.urllib.request, "urlopen", _urlopen_con_error(error))
+    bot.video("001-a")
+    assert bot.correr(publicar.http_real) == 1
+    aviso = bot.leer("AVISO.txt")
+    assert "genera un token nuevo" in aviso and "README.md" in aviso
+    assert (bot.pend / "001-a.mp4").exists()
 
 
 def test_texto_de_mas_de_2200_caracteres_no_se_publica(bot):

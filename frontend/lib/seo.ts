@@ -29,9 +29,9 @@ export const PAGES = {
     index: true,
     absolute: true,
     es: {
-      title: "Capital Fourge · Simulador de inversión con dinero ficticio",
+      title: "Simulador de bolsa gratis con dinero ficticio | Capital Fourge",
       description:
-        "Aprende a invertir sin arriesgar tu dinero: arma portafolios y opera acciones, ETF, cripto, divisas y materias primas con precios reales y dinero ficticio.",
+        "Simulador de bolsa gratis: opera acciones de Colombia y EE. UU., ETF, cripto, divisas y materias primas con precios reales y dinero ficticio. Sin tarjeta.",
     },
     en: {
       title: "Capital Fourge · Investment simulator with play money",
@@ -43,7 +43,7 @@ export const PAGES = {
     path: "/about",
     index: true,
     es: {
-      title: "Nosotros",
+      title: "Quiénes somos: simulador de inversión hecho en Barranquilla",
       description:
         "Quiénes somos y por qué creamos Capital Fourge: una plataforma de Barranquilla, Colombia, para aprender a invertir y probar tus estrategias sin riesgo.",
     },
@@ -57,9 +57,9 @@ export const PAGES = {
     path: "/public-portfolios",
     index: true,
     es: {
-      title: "Ranking de portafolios",
+      title: "Ranking de portafolios de inversión con mejor rendimiento",
       description:
-        "Los portafolios públicos con mejor rendimiento en Capital Fourge. Mira qué activos usan otros inversores y compárate con ellos.",
+        "Mira los portafolios públicos con mejor rendimiento en Capital Fourge: qué acciones, cripto y ETF usan otros inversores, y compárate con ellos.",
     },
     en: {
       title: "Portfolio leaderboard",
@@ -71,7 +71,7 @@ export const PAGES = {
     path: "/register",
     index: true,
     es: {
-      title: "Crea tu cuenta gratis",
+      title: "Crea tu cuenta gratis en el simulador de bolsa",
       description:
         "Regístrate gratis en Capital Fourge y empieza con dinero ficticio a practicar inversión con precios reales de mercado.",
     },
@@ -82,14 +82,18 @@ export const PAGES = {
   },
   login: {
     path: "/login",
-    index: true,
+    index: false,
     es: { title: "Iniciar sesión", description: "Entra a tu cuenta de Capital Fourge para seguir con tus portafolios." },
     en: { title: "Log in", description: "Log in to your Capital Fourge account to keep working on your portfolios." },
   },
   terms: {
     path: "/terms",
     index: true,
-    es: { title: "Términos y condiciones", description: "Términos y condiciones de uso de Capital Fourge." },
+    es: {
+      title: "Términos y condiciones",
+      description:
+        "Términos y condiciones de uso de Capital Fourge, el simulador de inversión con dinero ficticio: tu cuenta, el uso del servicio y sus límites.",
+    },
     en: { title: "Terms and conditions", description: "Terms and conditions of use for Capital Fourge." },
   },
   privacy: {

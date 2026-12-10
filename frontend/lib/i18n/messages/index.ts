@@ -9,8 +9,9 @@ import { account } from "./account";
 import { marketing } from "./marketing";
 import { trading } from "./trading";
 import { about } from "./about";
+import { simulador } from "./simulador";
 
-const parts = [common, app, pages, account, marketing, trading, about] as const;
+const parts = [common, app, pages, account, marketing, trading, about, simulador] as const;
 
 type Merge<T extends readonly { es: object }[]> = T extends readonly [infer H extends { es: object }, ...infer R extends { es: object }[]] ? H["es"] & Merge<R> : unknown;
 

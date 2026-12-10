@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Sora } from "next/font/google";
+import Script from "next/script";
 import { Toaster } from "sonner";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
@@ -16,6 +17,8 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const sora = Sora({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-sora", display: "swap" });
 const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", display: "swap" });
+
+const GTM_ID = "GTM-TSL29NB2";
 
 export const viewport: Viewport = { themeColor: "#05070d", colorScheme: "dark" };
 
@@ -66,6 +69,12 @@ export default async function RootLayout({
         </I18nProvider>
         <Toaster position="bottom-right" richColors theme="dark" closeButton />
         <SpeedInsights />
+        {/* Google Tag Manager: carga después de que la página es interactiva para no frenar la carga */}
+        <Script id="gtm" strategy="afterInteractive">
+          {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());
+dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});`}
+        </Script>
+        <Script src={`https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`} strategy="afterInteractive" />
       </body>
     </html>
   );

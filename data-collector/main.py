@@ -199,6 +199,9 @@ def get_price_history(symbol: str, days: int = 30):
         import yfinance as yf
         ticker = yf.Ticker(yf_symbol)
         hist = ticker.history(period=f"{days}d")
+        if hist.empty and days < 5:
+            # Acción poco negociada sin operaciones en el periodo: últimos cierres de 5 días
+            hist = ticker.history(period="5d").tail(days)
         info = ticker.info
         day_rates = None
         if is_colombian(yf_symbol):

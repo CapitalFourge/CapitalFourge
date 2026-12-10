@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 import { PAGES, SITE_URL, localizedPath, type PageKey } from "@/lib/seo";
 
-const PRIORITY: Partial<Record<PageKey, number>> = { home: 1, register: 0.9, about: 0.7, publicPortfolios: 0.7 };
+const PRIORITY: Partial<Record<PageKey, number>> = { home: 1, register: 0.9, simuladorColombia: 0.8, about: 0.7, publicPortfolios: 0.7 };
 const CHANGE: Partial<Record<PageKey, MetadataRoute.Sitemap[number]["changeFrequency"]>> = {
   home: "weekly",
   publicPortfolios: "daily",

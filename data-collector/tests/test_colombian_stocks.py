@@ -247,6 +247,21 @@ def test_history_without_rate_returns_error_not_cop(client):
     assert "close" not in r.json()[0]
 
 
+def test_history_illiquid_uses_last_close_of_5_days(client):
+    # AVAL sin operaciones hoy: el historial de 1 día sale vacío; el de 5 días tiene cierres
+    class ByPeriod(FakeTicker):
+        def history(self, period=None):
+            return _ohlc(["2026-12-08", "2026-12-09"], [600.0, 695.0]) if period == "5d" else pd.DataFrame()
+    rates = pd.DataFrame({"Close": [3475.0, 3475.0]},
+                         index=pd.DatetimeIndex(["2026-12-08", "2026-12-09"], tz="Europe/London"))
+    with fake_yf({"GRUPOAVAL.CL": ByPeriod(), "COP=X": FakeTicker(hist=rates)}):
+        r = client.get("/price/history/AVAL", params={"days": 1}, headers=API_HEADERS)
+    points = r.json()
+    assert len(points) == 1
+    assert points[0]["timestamp"] == "2026-12-09"
+    assert points[0]["close"] == pytest.approx(0.2)
+
+
 def test_history_non_colombian_unchanged(client):
     hist = _ohlc(["2026-12-07"], [190.0])
     with fake_yf({"AAPL": FakeTicker(hist=hist, info={"marketCap": 5.0, "symbol": "AAPL"})}):

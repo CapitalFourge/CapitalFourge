@@ -42,3 +42,25 @@ describe("palabra que rota en el titular", () => {
     expect(h1).toHaveTextContent("cripto");
   });
 });
+
+describe("sección de mercados", () => {
+  it("enlaza a la página del simulador de bolsa en Colombia", () => {
+    render(
+      <I18nProvider initialLocale="es">
+        <Home />
+      </I18nProvider>,
+    );
+    expect(screen.getByRole("link", { name: /Ver el simulador de bolsa en Colombia/ })).toHaveAttribute("href", "/simulador-bolsa-colombia");
+  });
+
+  it("nombra Grupo Cibest y presenta los US$ 100.000 como ejemplo de recarga, no como regalo", () => {
+    const { container } = render(
+      <I18nProvider initialLocale="es">
+        <Home />
+      </I18nProvider>,
+    );
+    expect(container.textContent).toMatch(/Grupo Cibest \(antes Bancolombia\)/);
+    expect(container.textContent).toMatch(/Ejemplo de recarga/);
+    expect(container.textContent).not.toMatch(/Reclamar mis/);
+  });
+});

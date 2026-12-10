@@ -686,7 +686,8 @@ jobs:
             cd /home/ubuntu/repositorios/CapitalFourge
             git pull origin main
             docker compose pull
-            docker compose up -d --remove-orphans
+            # --build: data-collector se construye desde el código (no tiene imagen publicada)
+            docker compose up -d --build --remove-orphans
             sleep 30
             curl -f https://api.capitalfourge.com/actuator/health/readiness || exit 1
             echo "✅ Deployment successful"

@@ -17,6 +17,7 @@ const COLUMNS = [
     links: [
       { href: "/#como-funciona", key: "howItWorks" },
       { href: "/#mercados", key: "markets" },
+      { href: "/simulador-bolsa-colombia", key: "simulator" },
       { href: "/public-portfolios", key: "ranking" },
       { href: "/register", key: "register" },
     ],

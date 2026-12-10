@@ -105,6 +105,31 @@ def test_colombian_price_is_converted_to_usd_and_cached_with_usd_key(oracle):
     oracle.r_upstash.set.assert_called_once_with("price:ECOPETROL.CL:USD", "0.5", ex=3600)
 
 
+class LastTradeDaysAgoTicker(FakeTicker):
+    """Como GRUPOAVAL.CL: sin last_price ni cierre de hoy; el último cierre está dentro de 5 días."""
+    def __init__(self, close_5d):
+        super().__init__(None)
+        self._close_5d = close_5d
+
+    def history(self, period=None):
+        if period == '5d' and self._close_5d is not None:
+            return pd.DataFrame({"Close": [self._close_5d]}, index=pd.DatetimeIndex(["2026-12-08"]))
+        return pd.DataFrame()
+
+
+def test_illiquid_colombian_stock_uses_last_close_of_5_days(oracle):
+    with fake_yf({"GRUPOAVAL.CL": LastTradeDaysAgoTicker(400.0), "COP=X": FakeTicker(4000.0)}):
+        assert oracle.fetch_and_cache("AVAL") == pytest.approx(0.1)
+    oracle.r_upstash.set.assert_called_once_with("price:GRUPOAVAL.CL:USD", "0.1", ex=3600)
+
+
+def test_no_close_in_5_days_is_an_error(oracle):
+    with fake_yf({"GRUPOAVAL.CL": LastTradeDaysAgoTicker(None), "COP=X": FakeTicker(4000.0)}):
+        with pytest.raises(RuntimeError):
+            oracle.fetch_and_cache("AVAL")
+    oracle.r_upstash.set.assert_not_called()
+
+
 def test_non_colombian_price_unchanged(oracle):
     with fake_yf({"AAPL": FakeTicker(190.0)}):
         assert oracle.fetch_and_cache("AAPL") == 190.0

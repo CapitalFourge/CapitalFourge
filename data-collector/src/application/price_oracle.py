@@ -159,9 +159,9 @@ class PriceOracle:
             raise RuntimeError(f"fast_info is None for {resolved_symbol}")
         
         price = fast_info.get('last_price')
-        if price is None:
-            # Try alternative method to get price
-            hist = ticker.history(period='1d')
+        if price is None or price != price:  # None o NaN
+            # Sin precio de hoy (acción poco negociada, p. ej. GRUPOAVAL.CL): último cierre de 5 días
+            hist = ticker.history(period='5d')
             if len(hist) > 0:
                 price = hist.iloc[-1]['Close']
             else:

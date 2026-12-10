@@ -12,6 +12,7 @@ from src.infrastructure.mongo_repository import MongoFinancialDataRepository
 from src.infrastructure.polars_processor import PolarsDataProcessor
 from src.application.services import FinancialDataService
 from src.application.price_oracle import PriceOracle
+from src.colombian_stocks import COLOMBIAN_MAP, COP_RATE_SYMBOL, is_colombian, cop_history_to_usd
 from src.infrastructure.finnhub_client import get_news, get_sentiment, get_market_news
 from src.infrastructure.fmp_client import fetch_all_market_movers
 
@@ -20,14 +21,6 @@ app = FastAPI(title="Capital Fourge Data Collector")
 
 API_KEY = os.getenv("SERVICE_API_KEY", "internal-service-key")
 api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
-
-@app.get("/debug/api-key")
-def debug_api_key(api_key: str = Security(api_key_header)):
-    return {
-        "expected": API_KEY,
-        "received": api_key,
-        "match": api_key == API_KEY if api_key else False
-    }
 
 async def require_api_key(api_key: str = Security(api_key_header)):
     if api_key != API_KEY:
@@ -140,16 +133,6 @@ class SearchRequest(BaseModel):
     limit: int = 5
 
 # Resolución de símbolos (copiado de grpc_server.py)
-COLOMBIAN_MAP = {
-    'EC': 'ECOL.BOG', 'ECOPETROL': 'ECOL.BOG',
-    'AVAL': 'AVAL.BOG',
-    'BANCOLOMBIA': 'BANCOLOMBIA.BOG', 'BANCO': 'BANCOLOMBIA.BOG',
-    'PF': 'PFAVAL.BOG',
-    'CEMEX': 'CEMEX.BOG',
-    'CEMEXCOL': 'CEMEX.BOG',
-    'CIBEST': 'CIBEST.CL',
-}
-
 LATAM_SUFFIXES = ['.BOG', '.CL', '.MX', '.SA', '.AR', '.PE']
 
 def resolve_yfinance_symbol(symbol: str):
@@ -200,9 +183,13 @@ def get_batch_prices(symbols: str):
     symbol_list = [s.strip() for s in symbols.split(",")]
     result = {}
     for symbol in symbol_list:
-        yf_symbol = resolve_yfinance_symbol(symbol)
-        price = oracle.fetch_and_cache(yf_symbol)
-        result[symbol] = price
+        try:
+            yf_symbol = resolve_yfinance_symbol(symbol)
+            result[symbol] = oracle.fetch_and_cache(yf_symbol)
+        except Exception as e:
+            # Un símbolo que falla no tumba el lote
+            print(f"⚠️ Batch price failed for {symbol}: {e}")
+            result[symbol] = None
     return {"prices": result}
 
 @app.get("/price/history/{symbol}", dependencies=[Depends(require_api_key)])
@@ -213,12 +200,18 @@ def get_price_history(symbol: str, days: int = 30):
         ticker = yf.Ticker(yf_symbol)
         hist = ticker.history(period=f"{days}d")
         info = ticker.info
+        day_rates = None
+        if is_colombian(yf_symbol):
+            # Margen de días para tener la tasa del día hábil anterior al primero
+            rates = yf.Ticker(COP_RATE_SYMBOL).history(period=f"{days + 10}d")['Close']
+            hist, day_rates = cop_history_to_usd(hist, rates)
         
         is_crypto = symbol.endswith('-USD')
         is_commodity = symbol.endswith('=F') or symbol in ['GC', 'SI', 'CL', 'NG', 'HG', 'BZ', 'PL', 'PA']
         
         points = []
-        for date, row in hist.iterrows():
+        for i, (date, row) in enumerate(hist.iterrows()):
+            market_cap = _get_market_cap(ticker, info)
             point_data = {
                 'timestamp': date.strftime('%Y-%m-%d'),
                 'open': float(row['Open']),
@@ -226,7 +219,7 @@ def get_price_history(symbol: str, days: int = 30):
                 'low': float(row['Low']),
                 'close': float(row['Close']),
                 'volume': float(row['Volume']),
-                'market_cap': _get_market_cap(ticker, info),
+                'market_cap': market_cap / day_rates[i] if day_rates is not None else market_cap,
                 'trailing_pe': float(info.get('trailingPE', 0)) if info.get('trailingPE') else 0.0,
                 'forward_pe': float(info.get('forwardPE', 0)) if info.get('forwardPE') else 0.0,
                 'peg_ratio': float(info.get('pegRatio', 0)) if info.get('pegRatio') else 0.0,
@@ -268,10 +261,12 @@ def get_categorized_assets(category: str = None):
         {"symbol": "MA", "name": "Mastercard Inc.", "category": "STOCKS", "description": "Mastercard Incorporated, a technology company, provides transaction processing and other payment-related products and services in the United States and internationally.", "website": "https://www.mastercard.com", "logo": "https://logo.clearbit.com/mastercard.com", "sector": "Financial Services", "industry": "Credit Services"},
         {"symbol": "EC", "name": "Ecopetrol S.A.", "category": "STOCKS", "description": "Ecopetrol S.A. operates as an integrated energy company in Colombia and internationally.", "website": "https://www.ecopetrol.com.co", "logo": "https://logo.clearbit.com/ecopetrol.com.co", "sector": "Energy", "industry": "Oil & Gas Integrated"},
         {"symbol": "ECOPETROL", "name": "Ecopetrol S.A.", "category": "STOCKS", "description": "Ecopetrol S.A. operates as an integrated energy company in Colombia and internationally.", "website": "https://www.ecopetrol.com.co", "logo": "https://logo.clearbit.com/ecopetrol.com.co", "sector": "Energy", "industry": "Oil & Gas Integrated"},
-        {"symbol": "AVAL", "name": "Grupo Aval Acciones y Valores", "category": "STOCKS", "description": "Grupo Aval Acciones y Valores S.A. provides financial services and products in Colombia and Central America.", "website": "https://www.grupoaval.com", "logo": "https://logo.clearbit.com/grupoaval.com", "sector": "Financial Services", "industry": "Banks—Regional"},
-        {"symbol": "BANCOLOMBIA", "name": "Bancolombia S.A.", "category": "STOCKS", "description": "Bancolombia S.A. provides banking products and services in Colombia, Panama, El Salvador, the United States, and Puerto Rico.", "website": "https://www.bancolombia.com", "logo": "https://logo.clearbit.com/bancolombia.com", "sector": "Financial Services", "industry": "Banks—Regional"},
-        {"symbol": "PF", "name": "Pfizer S.A.", "category": "STOCKS", "description": "Pfizer Inc. discovers, develops, manufactures, markets, distributes, and sells biopharmaceutical products worldwide.", "website": "https://www.pfizer.com", "logo": "https://logo.clearbit.com/pfizer.com", "sector": "Healthcare", "industry": "Drug Manufacturers—General"},
-        {"symbol": "CEMEX", "name": "CEMEX S.A.", "category": "STOCKS", "description": "CEMEX, S.A.B. de C.V., together with its subsidiaries, produces, markets, distributes, and sells cement, ready-mix concrete, aggregates, urbanization solutions, and other construction materials worldwide.", "website": "https://www.cemex.com", "logo": "https://logo.clearbit.com/cemex.com", "sector": "Basic Materials", "industry": "Building Materials"},
+        {"symbol": "AVAL", "name": "Grupo Aval (ordinaria)", "category": "STOCKS", "description": "Grupo Aval Acciones y Valores S.A. provides financial services and products in Colombia and Central America. Common shares.", "website": "https://www.grupoaval.com", "logo": "https://logo.clearbit.com/grupoaval.com", "sector": "Financial Services", "industry": "Banks—Regional"},
+        {"symbol": "BANCOLOMBIA", "name": "Grupo Cibest (antes Bancolombia)", "category": "STOCKS", "description": "Grupo Cibest S.A., the holding company of Bancolombia, provides banking products and services in Colombia, Panama, El Salvador, Guatemala, and internationally.", "website": "https://www.bancolombia.com", "logo": "https://logo.clearbit.com/bancolombia.com", "sector": "Financial Services", "industry": "Banks—Regional"},
+        {"symbol": "CIBEST", "name": "Grupo Cibest", "category": "STOCKS", "description": "Grupo Cibest S.A., the holding company of Bancolombia, provides banking products and services in Colombia, Panama, El Salvador, Guatemala, and internationally.", "website": "https://www.bancolombia.com", "logo": "https://logo.clearbit.com/bancolombia.com", "sector": "Financial Services", "industry": "Banks—Regional"},
+        {"symbol": "PF", "name": "Grupo Aval (preferencial)", "category": "STOCKS", "description": "Grupo Aval Acciones y Valores S.A. provides financial services and products in Colombia and Central America. Preferred shares.", "website": "https://www.grupoaval.com", "logo": "https://logo.clearbit.com/grupoaval.com", "sector": "Financial Services", "industry": "Banks—Regional"},
+        {"symbol": "CEMARGOS", "name": "Cementos Argos", "category": "STOCKS", "description": "Cementos Argos S.A. produces and sells cement, ready-mix concrete, and aggregates in Colombia, the United States, Central America, and the Caribbean.", "website": "https://www.argos.co", "logo": "https://logo.clearbit.com/argos.co", "sector": "Basic Materials", "industry": "Building Materials"},
+        {"symbol": "ETB", "name": "ETB", "category": "STOCKS", "description": "Empresa de Telecomunicaciones de Bogotá S.A. E.S.P. provides telecommunications services in Colombia.", "website": "https://www.etb.com", "logo": "https://logo.clearbit.com/etb.com", "sector": "Communication Services", "industry": "Telecom Services"},
         {"symbol": "ISA", "name": "ISA Interconexión Eléctrica", "category": "STOCKS", "description": "Interconexión Eléctrica S.A. E.S.P. transmits, operates, and maintains electric energy in Colombia, Peru, Bolivia, Brazil, Chile, and internationally.", "website": "https://www.isa.co", "logo": "https://logo.clearbit.com/isa.co", "sector": "Utilities—Regulated", "industry": "Utilities—Regulated Electric"},
         {"symbol": "BOGOTA", "name": "Banco de Bogotá", "category": "STOCKS", "description": "Banco de Bogotá S.A. provides various banking products and services in Colombia and internationally.", "website": "https://www.bancodebogota.com", "logo": "https://logo.clearbit.com/bancodebogota.com", "sector": "Financial Services", "industry": "Banks—Regional"},
         {"symbol": "CELSIA", "name": "CELSIA Energía", "category": "STOCKS", "description": "Celsia S.A. E.S.P., an energy company, generates, transmits, distributes, and markets electric energy in Colombia, Panama, and Central America.", "website": "https://www.celsia.com", "logo": "https://logo.clearbit.com/celsia.com", "sector": "Utilities—Regulated", "industry": "Utilities—Regulated Electric"},
@@ -312,7 +307,7 @@ def get_categorized_assets(category: str = None):
 def get_available_symbols():
     popular_symbols = [
         "AAPL", "MSFT", "GOOGL", "AMZN", "TSLA", "NVDA", "META", "NFLX", "AMD", "DIS",
-        "EC", "AVAL", "BANCOLOMBIA", "PF", "CEMEX",
+        "EC", "AVAL", "BANCOLOMBIA", "PF", "CEMARGOS",
         "CIBEST", "ISA", "ETB", "BOGOTA", "CELSIA",
         "BTC-USD", "ETH-USD", "SOL-USD", "ADA-USD", "DOT-USD", "XRP-USD",
         "GC=F", "SI=F", "CL=F", "NG=F", "HG=F",

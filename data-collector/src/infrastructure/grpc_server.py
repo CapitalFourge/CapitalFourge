@@ -8,6 +8,7 @@ import logging
 from functools import lru_cache
 
 from src.application.price_oracle import PriceOracle, get_price_oracle
+from src.colombian_stocks import COLOMBIAN_MAP, COP_RATE_SYMBOL, is_colombian, cop_history_to_usd
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
@@ -78,16 +79,6 @@ except ImportError as e:
         from src.infrastructure import financial_data_pb2_grpc
     except ImportError:
         logging.error("Fallo total de importación de protos.")
-
-COLOMBIAN_MAP = {
-    'EC': 'ECOL.BOG', 'ECOPETROL': 'ECOL.BOG',
-    'AVAL': 'AVAL.BOG',
-    'BANCOLOMBIA': 'BANCOLOMBIA.BOG', 'BANCO': 'BANCOLOMBIA.BOG',
-    'PF': 'PFAVAL.BOG',
-    'CEMEX': 'CEMEX.BOG',
-    'CEMEXCOL': 'CEMEX.BOG',
-    'CIBEST': 'CIBEST.CL',
-}
 
 LATAM_SUFFIXES = ['.BOG', '.CL', '.MX', '.SA', '.AR', '.PE']
 
@@ -181,6 +172,11 @@ class FinancialDataServicer(financial_data_pb2_grpc.FinancialDataServiceServicer
         ticker = yf.Ticker(yf_symbol)
         hist = ticker.history(period=f"{request.days}d")
         info = ticker.info
+        day_rates = None
+        if is_colombian(yf_symbol):
+            # Margen de días para tener la tasa del día hábil anterior al primero
+            rates = yf.Ticker(COP_RATE_SYMBOL).history(period=f"{request.days + 10}d")['Close']
+            hist, day_rates = cop_history_to_usd(hist, rates)
 
         is_crypto = request.symbol.endswith('-USD')
         is_commodity = request.symbol.endswith('=F') or request.symbol in ['GC', 'SI', 'CL', 'NG', 'HG', 'BZ', 'PL', 'PA']
@@ -189,14 +185,15 @@ class FinancialDataServicer(financial_data_pb2_grpc.FinancialDataServiceServicer
         commodity_data = {}
 
         points = []
-        for date, row in hist.iterrows():
+        for i, (date, row) in enumerate(hist.iterrows()):
+            market_cap = self._get_market_cap(ticker, info)
             point_data = {
                 'open': float(row['Open']),
                 'high': float(row['High']),
                 'low': float(row['Low']),
                 'close': float(row['Close']),
                 'volume': float(row['Volume']),
-                'market_cap': self._get_market_cap(ticker, info),
+                'market_cap': market_cap / day_rates[i] if day_rates is not None else market_cap,
                 'trailing_pe': float(info.get('trailingPE', 0)) if info.get('trailingPE') else 0.0,
                 'forward_pe': float(info.get('forwardPE', 0)) if info.get('forwardPE') else 0.0,
                 'peg_ratio': float(info.get('pegRatio', 0)) if info.get('pegRatio') else 0.0,
@@ -240,10 +237,12 @@ class FinancialDataServicer(financial_data_pb2_grpc.FinancialDataServiceServicer
             {"symbol": "MA", "name": "Mastercard Inc.", "category": "STOCKS"},
             {"symbol": "EC", "name": "Ecopetrol S.A.", "category": "STOCKS"},
             {"symbol": "ECOPETROL", "name": "Ecopetrol S.A.", "category": "STOCKS"},
-            {"symbol": "AVAL", "name": "Grupo Aval Acciones y Valores", "category": "STOCKS"},
-            {"symbol": "BANCOLOMBIA", "name": "Bancolombia S.A.", "category": "STOCKS"},
-            {"symbol": "PF", "name": "Pfizer S.A.", "category": "STOCKS"},
-            {"symbol": "CEMEX", "name": "CEMEX S.A.", "category": "STOCKS"},
+            {"symbol": "AVAL", "name": "Grupo Aval (ordinaria)", "category": "STOCKS"},
+            {"symbol": "BANCOLOMBIA", "name": "Grupo Cibest (antes Bancolombia)", "category": "STOCKS"},
+            {"symbol": "CIBEST", "name": "Grupo Cibest", "category": "STOCKS"},
+            {"symbol": "PF", "name": "Grupo Aval (preferencial)", "category": "STOCKS"},
+            {"symbol": "CEMARGOS", "name": "Cementos Argos", "category": "STOCKS"},
+            {"symbol": "ETB", "name": "ETB", "category": "STOCKS"},
             {"symbol": "ISA", "name": "ISA Interconexión Eléctrica", "category": "STOCKS"},
             {"symbol": "BOGOTA", "name": "Banco de Bogotá", "category": "STOCKS"},
             {"symbol": "CELSIA", "name": "CELSIA Energía", "category": "STOCKS"},
@@ -292,7 +291,7 @@ class FinancialDataServicer(financial_data_pb2_grpc.FinancialDataServiceServicer
         print("gRPC Request received for available symbols")
         popular_symbols = [
             "AAPL", "MSFT", "GOOGL", "AMZN", "TSLA", "NVDA", "META", "NFLX", "AMD", "DIS",
-            "EC", "AVAL", "BANCOLOMBIA", "PF", "CEMEX",
+            "EC", "AVAL", "BANCOLOMBIA", "PF", "CEMARGOS",
             "CIBEST", "ISA", "ETB", "BOGOTA", "CELSIA",
             "BTC-USD", "ETH-USD", "SOL-USD", "ADA-USD", "DOT-USD", "XRP-USD",
             "GC=F", "SI=F", "CL=F", "NG=F", "HG=F",

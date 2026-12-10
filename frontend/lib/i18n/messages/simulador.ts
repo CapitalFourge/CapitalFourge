@@ -8,12 +8,11 @@ const es = {
     intro:
       "Capital Fourge es un simulador de bolsa gratis que puedes usar desde Colombia. Practicas con dinero ficticio y precios de mercado de Yahoo Finance, con acciones de la Bolsa de Valores de Colombia (BVC) y de otros mercados en la misma cuenta.",
     ctaRegister: "Crear cuenta gratis",
-    ctaDemo: "Probar la demo",
     whatTitle: "¿Qué es un simulador de bolsa?",
     whatBody: [
       "Un simulador de bolsa es una herramienta para practicar inversión sin arriesgar tu dinero. Compras y vendes acciones con dinero de práctica, y ves cómo sube o baja el valor de tu portafolio con los precios del mercado.",
       "Sirve para aprender cosas básicas antes de invertir de verdad: qué es una orden, cómo se reparte el dinero entre varias empresas y qué pasa con tu portafolio cuando el mercado cae. Los errores que cometas aquí no te cuestan nada.",
-      "En Capital Fourge empiezas con US$ 100.000 de dinero de práctica. Si se te acaba, recargas la billetera y sigues practicando.",
+      "En Capital Fourge tu billetera empieza vacía y la recargas con el dinero de práctica que quieras. Si se te acaba, vuelves a recargar y sigues practicando.",
       "Los precios vienen de Yahoo Finance y son precios de mercado. Lo único que no es real es el dinero: puedes probar una idea, ver cómo te va y corregir sin perder nada.",
     ],
     stocksTitle: "Acciones colombianas que puedes practicar",
@@ -37,7 +36,7 @@ const es = {
       "Una forma sencilla de empezar es elegir dos o tres empresas colombianas que conozcas, por ejemplo Ecopetrol o ISA, y seguir cómo cambia su precio durante unas semanas.",
     stepsTitle: "Cómo empezar en tres pasos",
     steps: [
-      { title: "Crea tu cuenta", desc: "Es gratis y no te pedimos tarjeta. Al crearla recibes US$ 100.000 de dinero de práctica en tu billetera." },
+      { title: "Crea tu cuenta", desc: "Es gratis y no te pedimos tarjeta. Después recargas tu billetera con el dinero de práctica que quieras." },
       { title: "Arma un portafolio", desc: "Ponle un nombre y una estrategia, por ejemplo «Energía colombiana». Puedes tener varios portafolios en la misma cuenta para probar ideas distintas." },
       { title: "Compra tu primera acción", desc: "Busca, por ejemplo, Ecopetrol y compra a precio de mercado. Si prefieres esperar a un precio concreto, usa una orden límite." },
     ],
@@ -48,7 +47,7 @@ const es = {
     compareCaption: "Comparativa de simuladores de bolsa disponibles en Colombia",
     compareCols: ["Opción", "Acciones de la BVC", "Otros mercados", "Disponible todo el año", "Dinero virtual", "Coste"],
     compareRows: [
-      ["Capital Fourge", "Sí", "Acciones y ETF de EE. UU., cripto, divisas y materias primas", "Sí", "US$ 100.000 para empezar; la billetera se recarga", "Gratis"],
+      ["Capital Fourge", "Sí", "Acciones y ETF de EE. UU., cripto, divisas y materias primas", "Sí", "Recargas lo que quieras", "Gratis"],
       ["Bolsa Millonaria (BVC y Trii)", "Sí, acciones reales", "No consta", "No: es un concurso por ediciones con fecha", "100 millones de pesos virtuales", "No consta"],
       ["Cuentas demo de brokers (por ejemplo, eToro)", "No consta", "CFD, divisas, índices y cripto", "No consta", "US$ 100.000 virtuales", "No consta"],
       ["Simuladores de otros países (por ejemplo, La Bolsa Virtual)", "No: acciones de España (IBEX 35)", "No consta", "No consta", "No consta", "Gratis"],
@@ -62,7 +61,7 @@ const es = {
     faqTitle: "Preguntas frecuentes",
     faq: [
       { q: "¿El simulador de bolsa es gratis?", a: "Sí. Crear la cuenta en Capital Fourge es gratis y no te pedimos tarjeta." },
-      { q: "¿Con cuánto dinero empiezo?", a: "Empiezas con US$ 100.000 de dinero de práctica. Si se te acaba, puedes recargar la billetera." },
+      { q: "¿Con cuánto dinero empiezo?", a: "Con el que tú elijas. Tu billetera empieza vacía y la recargas con la cantidad de dinero de práctica que quieras." },
       {
         q: "¿En qué moneda veo las acciones colombianas?",
         a: "En dólares. Los precios de la BVC se convierten desde pesos colombianos con la tasa del día.",
@@ -90,12 +89,11 @@ const en: typeof es = {
     intro:
       "Capital Fourge is a free stock market simulator you can use from Colombia. You practice with play money and market prices from Yahoo Finance, with stocks from the Colombian Stock Exchange (BVC) and other markets in the same account.",
     ctaRegister: "Create a free account",
-    ctaDemo: "Try the demo",
     whatTitle: "What is a stock market simulator?",
     whatBody: [
       "A stock market simulator is a tool to practice investing without risking your money. You buy and sell stocks with practice money and see how your portfolio's value moves with market prices.",
       "It helps you learn the basics before investing for real: what an order is, how to split money across several companies and what happens to your portfolio when the market falls. Mistakes you make here cost you nothing.",
-      "On Capital Fourge you start with US$ 100,000 in practice money. If you run out, you top up the wallet and keep practicing.",
+      "On Capital Fourge your wallet starts empty and you top it up with as much practice money as you want. If you run out, you top up again and keep practicing.",
       "Prices come from Yahoo Finance and are market prices. The only thing that isn't real is the money: you can test an idea, see how it goes and adjust without losing anything.",
     ],
     stocksTitle: "Colombian stocks you can practice with",
@@ -118,7 +116,7 @@ const en: typeof es = {
       "A simple way to start is to pick two or three Colombian companies you know, such as Ecopetrol or ISA, and follow how their price changes over a few weeks.",
     stepsTitle: "How to start in three steps",
     steps: [
-      { title: "Create your account", desc: "It's free and we don't ask for a card. When you sign up you get US$ 100,000 in practice money in your wallet." },
+      { title: "Create your account", desc: "It's free and we don't ask for a card. Then you top up your wallet with as much practice money as you want." },
       { title: "Build a portfolio", desc: "Give it a name and a strategy, for example “Colombian energy”. You can have several portfolios in the same account to test different ideas." },
       { title: "Buy your first stock", desc: "Look up Ecopetrol, for example, and buy at market price. If you'd rather wait for a specific price, use a limit order." },
     ],
@@ -129,7 +127,7 @@ const en: typeof es = {
     compareCaption: "Comparison of stock market simulators available in Colombia",
     compareCols: ["Option", "BVC stocks", "Other markets", "Available all year", "Virtual money", "Cost"],
     compareRows: [
-      ["Capital Fourge", "Yes", "US stocks and ETFs, crypto, forex and commodities", "Yes", "US$ 100,000 to start; the wallet can be topped up", "Free"],
+      ["Capital Fourge", "Yes", "US stocks and ETFs, crypto, forex and commodities", "Yes", "Top up as much as you want", "Free"],
       ["Bolsa Millonaria (BVC and Trii)", "Yes, real stocks", "Not stated", "No: a contest run in dated editions", "100 million virtual pesos", "Not stated"],
       ["Broker demo accounts (e.g. eToro)", "Not stated", "CFDs, forex, indices and crypto", "Not stated", "US$ 100,000 virtual", "Not stated"],
       ["Simulators from other countries (e.g. La Bolsa Virtual)", "No: Spanish stocks (IBEX 35)", "Not stated", "Not stated", "Not stated", "Free"],
@@ -143,7 +141,7 @@ const en: typeof es = {
     faqTitle: "Frequently asked questions",
     faq: [
       { q: "Is the stock market simulator free?", a: "Yes. Creating an account on Capital Fourge is free and we don't ask for a card." },
-      { q: "How much money do I start with?", a: "You start with US$ 100,000 in practice money. If you run out, you can top up the wallet." },
+      { q: "How much money do I start with?", a: "As much as you choose. Your wallet starts empty and you top it up with the amount of practice money you want." },
       { q: "In what currency do I see Colombian stocks?", a: "In US dollars. BVC prices are converted from Colombian pesos at the day's exchange rate." },
       { q: "Where do the prices come from?", a: "They are market prices from Yahoo Finance. The only fictional part is the money you buy with." },
       { q: "What orders can I use?", a: "You can buy at market price or place limit orders." },

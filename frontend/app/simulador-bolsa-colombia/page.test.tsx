@@ -90,6 +90,18 @@ describe("página Simulador de bolsa en Colombia", () => {
     expect(words).toBeLessThanOrEqual(1100);
   });
 
+  it("no enlaza a la demo ni promete un saldo inicial: la billetera empieza vacía", () => {
+    const { container } = renderPage();
+    expect(screen.queryByRole("link", { name: /demo/i })).toBeNull();
+    expect(container.querySelector("a[href=\"/login\"]")).toBeNull();
+    expect(container.textContent).toMatch(/billetera empieza vacía/);
+    const capitalFourge = within(screen.getByRole("table")).getByRole("rowheader", { name: "Capital Fourge" }).closest("tr");
+    expect(capitalFourge).toHaveTextContent("Recargas lo que quieras");
+    expect(capitalFourge?.textContent).not.toMatch(/100\.000/);
+    const faqLd = JSON.stringify(simuladorStructuredData("es"));
+    expect(faqLd).not.toMatch(/100\.000/);
+  });
+
   it("la versión en inglés está traducida", () => {
     renderPage("en");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/stock market simulator/i);

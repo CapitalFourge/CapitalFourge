@@ -3,11 +3,10 @@
 // Sin animaciones de entrada: todo el texto llega visible en el HTML del servidor (SEO y sin JavaScript).
 
 import Link from "next/link";
-import { ArrowRight, Check, FlaskConical } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 
 import { PublicNav } from "@/components/landing/public-nav";
 import { GlowCard, Magnetic } from "@/components/landing/fx";
-import { DEMO_AVAILABLE } from "@/lib/mocks/flags";
 import { useT } from "@/lib/i18n/provider";
 
 const H2 = "mt-3 text-3xl font-semibold tracking-[-0.03em] text-white sm:text-[40px]";
@@ -16,21 +15,12 @@ export default function SimuladorColombiaPage() {
   const S = useT().simulador;
 
   const ctas = (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-      <Magnetic>
-        <Link href="/register" className="btn-primary group h-12 px-6 text-[15px]">
-          {S.ctaRegister}
-          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-        </Link>
-      </Magnetic>
-      {/* La demo solo existe donde está encendida (ver lib/mocks/flags.ts). */}
-      {DEMO_AVAILABLE && (
-        <Link href="/login" className="btn-secondary h-12 px-6 text-[15px]">
-          <FlaskConical className="h-4 w-4 text-amber-300" />
-          {S.ctaDemo}
-        </Link>
-      )}
-    </div>
+    <Magnetic>
+      <Link href="/register" className="btn-primary group h-12 shrink-0 px-6 text-[15px]">
+        {S.ctaRegister}
+        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+      </Link>
+    </Magnetic>
   );
 
   return (

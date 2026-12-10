@@ -6,13 +6,7 @@ from typing import Optional
 
 from datetime import datetime
 
-COLOMBIAN_MAP = {
-    'EC': 'ECOL.BOG', 'ECOPETROL': 'ECOL.BOG',
-    'AVAL': 'AVAL.BOG',
-    'BANCOLOMBIA': 'BANCOLOMBIA.BOG', 'BANCO': 'BANCOLOMBIA.BOG',
-    'PF': 'PFAVAL.BOG',
-    'CEMEX': 'CEMEX.BOG',
-}
+from src.colombian_stocks import COLOMBIAN_MAP, COP_RATE_SYMBOL, is_colombian
 
 LATAM_SUFFIXES = ['.BOG', '.CL', '.MX', '.SA', '.AR', '.PE']
 
@@ -152,29 +146,39 @@ class PriceOracle:
             except Exception as e:
                 print(f"Upstash Redis set error: {e}")
 
+    def _last_price(self, resolved_symbol: str) -> float:
+        ticker = yf.Ticker(resolved_symbol)
+        fast_info = ticker.fast_info
+        if fast_info is None:
+            raise RuntimeError(f"fast_info is None for {resolved_symbol}")
+        
+        price = fast_info.get('last_price')
+        if price is None:
+            # Try alternative method to get price
+            hist = ticker.history(period='1d')
+            if len(hist) > 0:
+                price = hist.iloc[-1]['Close']
+            else:
+                price = None
+        
+        if price is None:
+            raise RuntimeError(f"Could not fetch price for {resolved_symbol}")
+        return float(price)
+
     def fetch_and_cache(self, symbol: str):
         try:
             resolved_symbol = resolve_yfinance_symbol(symbol)
-            ticker = yf.Ticker(resolved_symbol)
-            fast_info = ticker.fast_info
-            if fast_info is None:
-                raise RuntimeError(f"fast_info is None for {resolved_symbol}")
-            
-            price = fast_info.get('last_price')
-            if price is None:
-                # Try alternative method to get price
-                hist = ticker.history(period='1d')
-                if len(hist) > 0:
-                    price = hist.iloc[-1]['Close']
-                else:
-                    price = None
-            
-            if price is None:
-                raise RuntimeError(f"Could not fetch price for {resolved_symbol}")
-            
-            price = float(price)
+            price = self._last_price(resolved_symbol)
+            cache_key = f"price:{resolved_symbol}"
+            if is_colombian(resolved_symbol):
+                # BVC cotiza en COP; la app trabaja en USD. Sin tasa no hay precio.
+                rate = self._last_price(COP_RATE_SYMBOL)
+                if rate <= 0:
+                    raise RuntimeError(f"Invalid {COP_RATE_SYMBOL} rate: {rate}")
+                price = price / rate
+                cache_key = f"price:{resolved_symbol}:USD"
             # Cache in BOTH Redis instances with 1-hour TTL (matches portfolio-manager cache)
-            self._set_in_both(f"price:{resolved_symbol}", str(price), ex=3600)
+            self._set_in_both(cache_key, str(price), ex=3600)
             
             # NO PUBLISH to market.prices - nobody consumes this channel
             

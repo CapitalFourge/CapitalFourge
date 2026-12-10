@@ -2,6 +2,7 @@ import yfinance as yf
 import redis
 import os
 import json
+import time
 from typing import Optional
 
 from datetime import datetime
@@ -15,6 +16,9 @@ NO_SUFFIX_PATTERNS = (
     '-USD', '-EUR', '-GBP',  # Crypto
     '=F', '=X',              # Commodities, Forex
 )
+
+# Segundos que se reutiliza la tasa COP=X en memoria (un lote no la pide una vez por símbolo)
+COP_RATE_TTL_SECONDS = 60
 
 # Global singleton instance
 _price_oracle_instance = None
@@ -76,6 +80,8 @@ class PriceOracle:
         connect_local: bool = True,  # Set False on Render
         allow_no_redis: bool = False  # Allow running without Redis (for Render deploy)
     ):
+        self._cop_rate_cache = None  # (tasa, time.monotonic() al obtenerla)
+
         # Upstash Redis (Capital Fourge) - optional
         self.r_upstash = None
         if redis_upstash_url:
@@ -165,6 +171,16 @@ class PriceOracle:
             raise RuntimeError(f"Could not fetch price for {resolved_symbol}")
         return float(price)
 
+    def _cop_rate(self) -> float:
+        """Pesos por 1 USD, reutilizada COP_RATE_TTL_SECONDS. Sin tasa válida lanza error."""
+        if self._cop_rate_cache and time.monotonic() - self._cop_rate_cache[1] < COP_RATE_TTL_SECONDS:
+            return self._cop_rate_cache[0]
+        rate = self._last_price(COP_RATE_SYMBOL)
+        if rate <= 0:
+            raise RuntimeError(f"Invalid {COP_RATE_SYMBOL} rate: {rate}")
+        self._cop_rate_cache = (rate, time.monotonic())
+        return rate
+
     def fetch_and_cache(self, symbol: str):
         try:
             resolved_symbol = resolve_yfinance_symbol(symbol)
@@ -172,10 +188,7 @@ class PriceOracle:
             cache_key = f"price:{resolved_symbol}"
             if is_colombian(resolved_symbol):
                 # BVC cotiza en COP; la app trabaja en USD. Sin tasa no hay precio.
-                rate = self._last_price(COP_RATE_SYMBOL)
-                if rate <= 0:
-                    raise RuntimeError(f"Invalid {COP_RATE_SYMBOL} rate: {rate}")
-                price = price / rate
+                price = price / self._cop_rate()
                 cache_key = f"price:{resolved_symbol}:USD"
             # Cache in BOTH Redis instances with 1-hour TTL (matches portfolio-manager cache)
             self._set_in_both(cache_key, str(price), ex=3600)

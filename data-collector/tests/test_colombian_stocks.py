@@ -118,6 +118,33 @@ def test_colombian_price_without_rate_raises_and_caches_nothing(oracle):
     oracle.r_upstash.set.assert_not_called()
 
 
+def test_batch_fetches_cop_rate_once(client):
+    tickers = {"ECOPETROL.CL": FakeTicker(2000.0), "CIBEST.CL": FakeTicker(80000.0),
+               "ISA.CL": FakeTicker(20000.0), "COP=X": FakeTicker(4000.0)}
+    with fake_yf(tickers) as ticker:
+        r = client.get("/prices/batch", params={"symbols": "ECOPETROL,CIBEST,ISA"}, headers=API_HEADERS)
+    assert r.json()["prices"] == pytest.approx({"ECOPETROL": 0.5, "CIBEST": 20.0, "ISA": 5.0})
+    assert [c.args[0] for c in ticker.call_args_list].count("COP=X") == 1
+
+
+def test_cop_rate_expires_after_ttl(oracle, oracle_mod):
+    tickers = {"ECOPETROL.CL": FakeTicker(2000.0), "COP=X": FakeTicker(4000.0)}
+    with fake_yf(tickers), patch.object(oracle_mod.time, "monotonic", return_value=1000.0):
+        oracle.fetch_and_cache("ECOPETROL")
+    tickers["COP=X"] = FakeTicker(2000.0)
+    with fake_yf(tickers), patch.object(oracle_mod.time, "monotonic",
+                                        return_value=1000.0 + oracle_mod.COP_RATE_TTL_SECONDS):
+        assert oracle.fetch_and_cache("ECOPETROL") == pytest.approx(1.0)
+
+
+def test_invalid_cop_rate_is_not_cached(oracle):
+    with fake_yf({"ECOPETROL.CL": FakeTicker(2000.0), "COP=X": FakeTicker(0.0)}):
+        with pytest.raises(RuntimeError):
+            oracle.fetch_and_cache("ECOPETROL")
+    with fake_yf({"ECOPETROL.CL": FakeTicker(2000.0), "COP=X": FakeTicker(4000.0)}):
+        assert oracle.fetch_and_cache("ECOPETROL") == pytest.approx(0.5)
+
+
 def test_rest_price_endpoints_return_usd(client):
     tickers = {"ECOPETROL.CL": FakeTicker(2000.0), "COP=X": FakeTicker(4000.0)}
     with fake_yf(tickers):
@@ -252,15 +279,25 @@ def test_listing_script_is_read_only(capsys):
 
     conn = MagicMock()
     conn.__enter__.return_value = conn
-    conn.execute.return_value.fetchall.return_value = [(1, 7, "ECOPETROL", 10, 2000.0, 2100.0)]
+    conn.execute.return_value.fetchall.side_effect = [
+        [(1, 7, "ECOPETROL", 10, 2000.0, 2100.0)],
+        [(2, 7, "CIBEST", "BUY_LIMIT", 1, 80000.0, "PENDING")],
+    ]
     fake_psycopg = types.SimpleNamespace(connect=MagicMock(return_value=conn))
-    with patch.dict(sys.modules, {"psycopg": fake_psycopg}), patch.object(sys, "argv", ["script"]):
+    with patch.dict(os.environ), patch.dict(sys.modules, {"psycopg": fake_psycopg}), \
+         patch.object(sys, "argv", ["script"]):
+        os.environ.pop("DB_SSLMODE", None)
         script.main()
 
     assert conn.read_only is True
-    sql, (symbols,) = conn.execute.call_args.args
-    assert sql.strip().upper().startswith("SELECT")
-    assert not any(w in sql.upper() for w in ("UPDATE", "INSERT", "DELETE", "DROP", "ALTER"))
+    assert fake_psycopg.connect.call_args.kwargs["sslmode"] == "prefer"
+    assert conn.execute.call_count == 2
+    (positions_sql, (symbols,)), (orders_sql, _) = [c.args for c in conn.execute.call_args_list]
+    for sql in (positions_sql, orders_sql):
+        assert sql.strip().upper().startswith("SELECT")
+        assert not any(w in sql.upper() for w in ("UPDATE", "INSERT", "DELETE", "DROP", "ALTER"))
+    assert "FROM orders" in orders_sql and "status = 'PENDING'" in orders_sql
     assert {"ECOPETROL", "ECOPETROL.CL", "CEMEX", "CEMARGOS"} <= set(symbols)
     conn.commit.assert_not_called()
-    assert "ECOPETROL" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "ECOPETROL" in out and "BUY_LIMIT" in out

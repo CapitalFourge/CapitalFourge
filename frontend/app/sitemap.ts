@@ -10,7 +10,8 @@ const CHANGE: Partial<Record<PageKey, MetadataRoute.Sitemap[number]["changeFrequ
 
 // Una entrada por idioma de cada página indexable, con sus alternativas hreflang.
 export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = new Date();
+  // Fecha fija: se actualiza a mano cuando cambie el contenido público.
+  const lastModified = new Date("2026-12-02");
   return (Object.keys(PAGES) as PageKey[])
     .filter((key) => PAGES[key].index)
     .flatMap((key) => {

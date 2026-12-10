@@ -33,5 +33,5 @@ const HEIGHTS = { sm: "h-7", md: "h-8", lg: "h-10", xl: "h-14" } as const;
 
 /** Logo completo (marca + CAPITAL / FOURGE), vectorial desde public/brand/logo-full.svg. */
 export function Logo({ size = "md", className }: { size?: keyof typeof HEIGHTS; className?: string }) {
-  return <img src="/brand/logo-full.svg" alt="Capital Fourge" className={cn("block w-auto select-none", HEIGHTS[size], className)} draggable={false} />;
+  return <img src="/brand/logo-full.svg" alt="Capital Fourge" width={998} height={168} className={cn("block w-auto select-none", HEIGHTS[size], className)} draggable={false} />;
 }

@@ -6,7 +6,7 @@ import { ArrowLeft, Shield } from "lucide-react";
 import { LegalLanguageNotice } from "@/components/legal-language-notice";
 
 const CONTACT = "hola@capitalfourge.com";
-const UPDATED = { iso: "2026-12-02", label: "2 de diciembre de 2026" };
+const UPDATED = { iso: "2026-12-10", label: "10 de diciembre de 2026" };
 
 function Mail() {
   return (
@@ -80,7 +80,7 @@ export default function PrivacyPage() {
             <h2 className="mb-4 text-xl font-semibold text-white">4. Encargados y transferencias</h2>
             <p className="mb-3 leading-7 text-slate-300">
               No vendemos ni alquilamos tus datos. Para operar la Plataforma usamos proveedores de alojamiento e infraestructura que tratan datos por cuenta nuestra
-              (Vercel, Cloudflare, Oracle Cloud, Supabase, Upstash, MongoDB Atlas y Render). Varios tienen servidores fuera de Colombia, por lo que tus datos pueden
+              (Vercel, Cloudflare, Oracle Cloud, Supabase, Upstash, MongoDB Atlas, Render y Google para la analítica). Varios tienen servidores fuera de Colombia, por lo que tus datos pueden
               transmitirse internacionalmente, siempre con fines de alojamiento y con las medidas de seguridad de cada proveedor.
             </p>
             <p className="leading-7 text-slate-300">También podremos entregar datos a autoridades cuando una ley o una orden judicial lo exija.</p>
@@ -128,8 +128,13 @@ export default function PrivacyPage() {
               <li>
                 <strong>Rendimiento:</strong> usamos Vercel Speed Insights, que mide la velocidad de carga de forma agregada y sin cookies.
               </li>
+              <li>
+                <strong>Analítica:</strong> usamos Google Tag Manager y Google Analytics para saber qué páginas se visitan y cómo se usa la Plataforma.
+                Google guarda cookies propias de este sitio (por ejemplo, <code>_ga</code>). Puedes bloquearlas en tu navegador o con el complemento de
+                exclusión de Google Analytics.
+              </li>
             </ul>
-            <p className="mt-3 leading-7 text-slate-300">No usamos cookies de publicidad ni de seguimiento entre sitios.</p>
+            <p className="mt-3 leading-7 text-slate-300">No usamos cookies de publicidad.</p>
           </section>
 
           <section>

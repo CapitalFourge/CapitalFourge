@@ -323,32 +323,26 @@ jobs:
           done
           curl -sf http://localhost:8000/health | grep -q '"status"[[:space:]]*:[[:space:]]*"alive"' && echo "Mock verified alive" || (echo "Mock died after verification" && exit 1)
 
+      # La configuración va en variables de entorno: los -D de mvn no llegan a la aplicación
+      # (spring-boot:run la arranca en otro proceso) y el backend buscaba la base en el puerto 5432.
       - name: Start backend (Spring Boot)
         working-directory: ./portfolio-manager
         env:
+          DB_HOST: localhost
+          DB_PORT: "5433"
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          DB_SSLMODE: disable
           REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
+          SPRING_REDIS_URL: redis://localhost:6379
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          PORT: "10000"
         run: |
           if [ ${#JWT_SECRET} -lt 32 ]; then
             echo "JWT_SECRET too short, using test fallback"
-            JWT_SECRET="test-secret-key-for-unit-tests-only-32chars!!"
+            export JWT_SECRET="test-secret-key-for-unit-tests-only-32chars!!"
           fi
           mvn spring-boot:run \
             -Dspring-boot.run.jvmArguments="-Xms64m -Xmx512m -XX:MaxRAMPercentage=80.0 -XX:+UseZGC -XX:MaxMetaspaceSize=256m -XX:CompressedClassSpaceSize=64m" \
-            -DDB_HOST=localhost \
-            -DDB_PORT=5433 \
-            -DDB_NAME=finsight_db \
-            -DDB_USER=user \
-            -DDB_PASSWORD=${{ secrets.DB_PASSWORD }} \
-            -DDB_SSLMODE=disable \
-            -DSPRING_REDIS_URL=redis://localhost:6379 \
-            -DJWT_SECRET=${JWT_SECRET} \
-            -DJWT_ISSUER=${{ env.JWT_ISSUER }} \
-            -DJWT_ACCESS_EXPIRATION_MS=${{ env.JWT_ACCESS_EXPIRATION_MS }} \
-            -DJWT_REFRESH_EXPIRATION_MS=${{ env.JWT_REFRESH_EXPIRATION_MS }} \
-            -DDATA_COLLECTOR_BASE_URL=http://localhost:8000 \
-            -Dserver.port=10000 \
             > backend.log 2>&1 &
           echo $! > backend.pid
 
@@ -683,9 +677,11 @@ jobs:
           key: ${{ secrets.VPS_SSH_KEY }}
           port: ${{ secrets.VPS_PORT }}
           script: |
+            # Parar en el primer error: si git pull falla, no desplegar código viejo como si fuera nuevo
+            set -e
             cd /home/ubuntu/repositorios/CapitalFourge
-            git pull origin main
-            docker compose pull
+            git pull --ff-only origin main
+            # Sin "docker compose pull": actualizaría Postgres, Redis, MongoDB y Caddy sin revisión
             # --build: data-collector se construye desde el código (no tiene imagen publicada)
             docker compose up -d --build --remove-orphans
             sleep 30

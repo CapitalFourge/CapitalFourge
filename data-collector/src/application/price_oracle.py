@@ -2,17 +2,12 @@ import yfinance as yf
 import redis
 import os
 import json
+import time
 from typing import Optional
 
 from datetime import datetime
 
-COLOMBIAN_MAP = {
-    'EC': 'ECOL.BOG', 'ECOPETROL': 'ECOL.BOG',
-    'AVAL': 'AVAL.BOG',
-    'BANCOLOMBIA': 'BANCOLOMBIA.BOG', 'BANCO': 'BANCOLOMBIA.BOG',
-    'PF': 'PFAVAL.BOG',
-    'CEMEX': 'CEMEX.BOG',
-}
+from src.colombian_stocks import COLOMBIAN_MAP, COP_RATE_SYMBOL, is_colombian
 
 LATAM_SUFFIXES = ['.BOG', '.CL', '.MX', '.SA', '.AR', '.PE']
 
@@ -21,6 +16,9 @@ NO_SUFFIX_PATTERNS = (
     '-USD', '-EUR', '-GBP',  # Crypto
     '=F', '=X',              # Commodities, Forex
 )
+
+# Segundos que se reutiliza la tasa COP=X en memoria (un lote no la pide una vez por símbolo)
+COP_RATE_TTL_SECONDS = 60
 
 # Global singleton instance
 _price_oracle_instance = None
@@ -82,6 +80,8 @@ class PriceOracle:
         connect_local: bool = True,  # Set False on Render
         allow_no_redis: bool = False  # Allow running without Redis (for Render deploy)
     ):
+        self._cop_rate_cache = None  # (tasa, time.monotonic() al obtenerla)
+
         # Upstash Redis (Capital Fourge) - optional
         self.r_upstash = None
         if redis_upstash_url:
@@ -152,29 +152,46 @@ class PriceOracle:
             except Exception as e:
                 print(f"Upstash Redis set error: {e}")
 
+    def _last_price(self, resolved_symbol: str) -> float:
+        ticker = yf.Ticker(resolved_symbol)
+        fast_info = ticker.fast_info
+        if fast_info is None:
+            raise RuntimeError(f"fast_info is None for {resolved_symbol}")
+        
+        price = fast_info.get('last_price')
+        if price is None or price != price:  # None o NaN
+            # Sin precio de hoy (acción poco negociada, p. ej. GRUPOAVAL.CL): último cierre de 5 días
+            hist = ticker.history(period='5d')
+            if len(hist) > 0:
+                price = hist.iloc[-1]['Close']
+            else:
+                price = None
+        
+        if price is None:
+            raise RuntimeError(f"Could not fetch price for {resolved_symbol}")
+        return float(price)
+
+    def _cop_rate(self) -> float:
+        """Pesos por 1 USD, reutilizada COP_RATE_TTL_SECONDS. Sin tasa válida lanza error."""
+        if self._cop_rate_cache and time.monotonic() - self._cop_rate_cache[1] < COP_RATE_TTL_SECONDS:
+            return self._cop_rate_cache[0]
+        rate = self._last_price(COP_RATE_SYMBOL)
+        if rate <= 0:
+            raise RuntimeError(f"Invalid {COP_RATE_SYMBOL} rate: {rate}")
+        self._cop_rate_cache = (rate, time.monotonic())
+        return rate
+
     def fetch_and_cache(self, symbol: str):
         try:
             resolved_symbol = resolve_yfinance_symbol(symbol)
-            ticker = yf.Ticker(resolved_symbol)
-            fast_info = ticker.fast_info
-            if fast_info is None:
-                raise RuntimeError(f"fast_info is None for {resolved_symbol}")
-            
-            price = fast_info.get('last_price')
-            if price is None:
-                # Try alternative method to get price
-                hist = ticker.history(period='1d')
-                if len(hist) > 0:
-                    price = hist.iloc[-1]['Close']
-                else:
-                    price = None
-            
-            if price is None:
-                raise RuntimeError(f"Could not fetch price for {resolved_symbol}")
-            
-            price = float(price)
+            price = self._last_price(resolved_symbol)
+            cache_key = f"price:{resolved_symbol}"
+            if is_colombian(resolved_symbol):
+                # BVC cotiza en COP; la app trabaja en USD. Sin tasa no hay precio.
+                price = price / self._cop_rate()
+                cache_key = f"price:{resolved_symbol}:USD"
             # Cache in BOTH Redis instances with 1-hour TTL (matches portfolio-manager cache)
-            self._set_in_both(f"price:{resolved_symbol}", str(price), ex=3600)
+            self._set_in_both(cache_key, str(price), ex=3600)
             
             # NO PUBLISH to market.prices - nobody consumes this channel
             

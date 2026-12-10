@@ -12,15 +12,15 @@ interface TradingViewChartProps {
   indicators?: string[];
 }
 
-function mapSymbolForTradingView(symbol: string): string {
+export function mapSymbolForTradingView(symbol: string): string {
   const upperSymbol = symbol.toUpperCase();
   
   // Colombian stocks - BVC exchange (Bolsa de Valores de Colombia)
-  if (upperSymbol === "EC" || upperSymbol === "ECOPETROL") return "BVC:ECOL";
-  if (upperSymbol === "AVAL") return "BVC:AVAL";
-  if (upperSymbol === "BANCOLOMBIA" || upperSymbol === "BANCO") return "BVC:BANCOLOMBIA";
-  if (upperSymbol === "PF") return "BVC:PF";
-  if (upperSymbol === "CEMEX") return "BVC:CEMEXCOL";
+  if (upperSymbol === "EC" || upperSymbol === "ECOPETROL") return "BVC:ECOPETROL";
+  if (upperSymbol === "AVAL") return "BVC:GRUPOAVAL";
+  if (upperSymbol === "BANCOLOMBIA" || upperSymbol === "BANCO") return "BVC:CIBEST";
+  if (upperSymbol === "PF") return "BVC:PFAVAL";
+  if (upperSymbol === "CEMARGOS") return "BVC:CEMARGOS";
   if (upperSymbol === "CIBEST") return "BVC:CIBEST";
   if (upperSymbol === "ISA") return "BVC:ISA";
   if (upperSymbol === "ETB") return "BVC:ETB";

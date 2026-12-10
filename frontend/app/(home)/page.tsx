@@ -350,7 +350,13 @@ export default function Home() {
               <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--brand)]">{L.marketsEyebrow}</p>
               <h2 className="mt-4 text-3xl font-semibold tracking-[-0.03em] text-white sm:text-[44px] sm:leading-[1.08]">{L.marketsTitle}</h2>
             </div>
-            <p className="max-w-sm text-sm leading-relaxed text-slate-400">{L.marketsBody}</p>
+            <div className="max-w-sm text-sm leading-relaxed text-slate-400">
+              <p>{L.marketsBody}</p>
+              <Link href="/simulador-bolsa-colombia" className="mt-2 inline-flex items-center gap-1 font-medium text-[var(--brand-hi)] transition-colors hover:text-white">
+                {L.marketsColombiaLink}
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </Reveal>
           <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {MARKETS.map((m, i) => (

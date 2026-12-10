@@ -107,6 +107,33 @@ describe("metadatos", () => {
     });
   });
 
+  it("/simulador-bolsa-colombia se indexa con su título, descripción y hreflang", () => {
+    const page = PAGES.simuladorColombia;
+    expect(page.path).toBe("/simulador-bolsa-colombia");
+    expect(page.index).toBe(true);
+    expect(page.es.title).toBe("Simulador de bolsa en Colombia gratis con acciones de la BVC");
+    for (const locale of ["es", "en"] as const) {
+      const meta = buildPageMetadata(page, locale);
+      const title = (meta.title as { absolute: string }).absolute;
+      expect(title.length).toBeLessThanOrEqual(60);
+      expect(page[locale].description.length).toBeGreaterThanOrEqual(140);
+      expect(page[locale].description.length).toBeLessThanOrEqual(160);
+    }
+    expect(page.es.description).toMatch(/simulador de bolsa/i);
+    expect(page.es.description).toMatch(/Colombia/);
+    expect(page.es.description).toMatch(/gratis/);
+
+    const entries = sitemap().filter((e) => e.url.includes("/simulador-bolsa-colombia"));
+    expect(entries.map((e) => e.url)).toEqual([
+      "https://www.capitalfourge.com/simulador-bolsa-colombia",
+      "https://www.capitalfourge.com/simulador-bolsa-colombia?lang=en",
+    ]);
+    expect(entries[0].alternates?.languages).toEqual({
+      es: "https://www.capitalfourge.com/simulador-bolsa-colombia",
+      en: "https://www.capitalfourge.com/simulador-bolsa-colombia?lang=en",
+    });
+  });
+
   it("los textos en inglés no cambian", () => {
     expect(PAGES.home.en.title).toBe("Capital Fourge · Investment simulator with play money");
     expect(PAGES.about.en.title).toBe("About us");

@@ -53,6 +53,21 @@ export const PAGES = {
         "Who we are and why we built Capital Fourge: a platform from Barranquilla, Colombia, to learn investing and test your strategies risk-free.",
     },
   },
+  simuladorColombia: {
+    path: "/simulador-bolsa-colombia",
+    index: true,
+    absolute: true,
+    es: {
+      title: "Simulador de bolsa en Colombia gratis con acciones de la BVC",
+      description:
+        "Simulador de bolsa gratis en Colombia: practica con Ecopetrol, Grupo Cibest, ISA y otras acciones de la BVC con dinero ficticio y precios de mercado.",
+    },
+    en: {
+      title: "Free Colombia stock market simulator with BVC stocks",
+      description:
+        "Free stock market simulator for Colombia: practice with Ecopetrol, Grupo Cibest, ISA and other BVC stocks using play money and market prices. No card.",
+    },
+  },
   publicPortfolios: {
     path: "/public-portfolios",
     index: true,

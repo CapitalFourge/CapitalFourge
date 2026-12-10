@@ -42,3 +42,14 @@ describe("palabra que rota en el titular", () => {
     expect(h1).toHaveTextContent("cripto");
   });
 });
+
+describe("sección de mercados", () => {
+  it("enlaza a la página del simulador de bolsa en Colombia", () => {
+    render(
+      <I18nProvider initialLocale="es">
+        <Home />
+      </I18nProvider>,
+    );
+    expect(screen.getByRole("link", { name: /Ver el simulador de bolsa en Colombia/ })).toHaveAttribute("href", "/simulador-bolsa-colombia");
+  });
+});

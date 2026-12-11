@@ -6,8 +6,8 @@ import { setContext } from "@apollo/client/link/context";
 import { setAuthCookie } from "@/lib/auth-cookie";
 import { isDemoMode, loadMocks } from "@/lib/mocks/flags";
 
-const getGraphQLUri = () => {
-  if (typeof window !== "undefined") {
+export const getGraphQLUri = () => {
+  if (typeof window !== "undefined" && !process.env.NEXT_PUBLIC_API_BASE_URL) {
     return "https://api.capitalfourge.com/graphql";
   }
   return process.env.NEXT_PUBLIC_API_BASE_URL

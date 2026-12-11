@@ -651,7 +651,7 @@ function AdminPanel() {
                   </Button>
                   <Button
                     variant="outline"
-                    onClick={() => window.open("https://api.capitalfourge.com/actuator/prometheus", "_blank")}
+                    onClick={() => window.open(`${process.env.NEXT_PUBLIC_API_BASE_URL ?? "https://api.capitalfourge.com"}/actuator/prometheus`, "_blank")}
                     className="h-10 rounded-xl border-white/10 bg-white/[0.03] text-sm"
                   >
                     <Database className="mr-2 h-4 w-4" />

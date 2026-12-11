@@ -574,33 +574,6 @@ jobs:
             echo "✅ Deployment successful"
 
   # ──────────────────────────────────────────────────────────────────
-  # DEPLOY - Vercel (Frontend)
-  # ──────────────────────────────────────────────────────────────────
-  deploy-vercel:
-    name: Deploy Frontend to Vercel
-    needs: docker-build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Install Vercel CLI
-        run: npm install -g vercel@latest
-
-      - name: Pull Vercel Environment
-        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
-
-      - name: Build Project Artifacts
-        env:
-          NEXT_PUBLIC_API_BASE_URL: ${{ secrets.NEXT_PUBLIC_API_BASE_URL }}
-        run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
-
-      - name: Deploy Project Artifacts to Vercel
-        run: vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
-
-  # ──────────────────────────────────────────────────────────────────
   # SECURITY SCANS
   # ──────────────────────────────────────────────────────────────────
   security-scan:

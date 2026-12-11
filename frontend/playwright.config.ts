@@ -9,6 +9,8 @@ export default defineConfig({
   reporter: process.env.CI ? 'line' : 'html',
   use: {
     baseURL: process.env.CI ? 'http://localhost:3001' : 'http://localhost:3000',
+    // Las pruebas comparan con los textos en español de lib/i18n/messages.
+    locale: 'es-CO',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',

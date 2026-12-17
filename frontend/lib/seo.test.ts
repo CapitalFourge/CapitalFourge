@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("next/headers", () => ({ headers: vi.fn(), cookies: vi.fn() }));
 
 import { detectServerLocale, isSpanishCountry, visitorCountry } from "@/lib/i18n/locale";
-import { PAGES, buildPageMetadata, languageAlternates, localizedPath } from "@/lib/seo";
+import { PAGES, PRIVATE_PAGES, buildPageMetadata, languageAlternates, localizedPath } from "@/lib/seo";
 import sitemap from "@/app/sitemap";
 
 describe("idioma decidido en el servidor", () => {
@@ -59,6 +59,12 @@ describe("metadatos", () => {
       }
     }
     expect(titles.size).toBe(Object.keys(PAGES).length * 2);
+  });
+
+  it("las páginas privadas no repiten título ni descripción entre sí ni con las públicas", () => {
+    const copies = [...Object.values(PAGES), ...Object.values(PRIVATE_PAGES)].flatMap((p) => [p.es, p.en]);
+    expect(new Set(copies.map((c) => c.title)).size).toBe(copies.length);
+    expect(new Set(copies.map((c) => c.description)).size).toBe(copies.length);
   });
 
   it("canónica y hreflang apuntan a la versión de cada idioma", () => {

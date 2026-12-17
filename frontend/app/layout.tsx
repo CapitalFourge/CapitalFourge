@@ -69,12 +69,13 @@ export default async function RootLayout({
         </I18nProvider>
         <Toaster position="bottom-right" richColors theme="dark" closeButton />
         <SpeedInsights />
-        {/* Google Tag Manager: carga después de que la página es interactiva para no frenar la carga */}
+        {/* Google Tag Manager: carga después de que la página es interactiva para no frenar la carga.
+            Solo en el dominio real: las pruebas en localhost contaban como visitas en Analytics. */}
         <Script id="gtm" strategy="afterInteractive">
-          {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());
-dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});`}
+          {`if(location.hostname==='${new URL(SITE_URL).hostname}'){window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());
+dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});
+var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtm.js?id=${GTM_ID}';document.head.appendChild(s);}`}
         </Script>
-        <Script src={`https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`} strategy="afterInteractive" />
       </body>
     </html>
   );

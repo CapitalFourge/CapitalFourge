@@ -1,0 +1,36 @@
+name: IndexNow
+
+# Avisa a Bing (y demás buscadores con IndexNow) cuando Vercel termina de publicar el frontend.
+# La clave es pública por diseño: demuestra que el dominio es nuestro (frontend/public/<clave>.txt).
+on: deployment_status
+
+permissions:
+  contents: read
+
+jobs:
+  submit:
+    name: Enviar el sitemap a IndexNow
+    if: github.event.deployment_status.state == 'success' && startsWith(github.event.deployment.environment, 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      HOST: www.capitalfourge.com
+      KEY: 8a394eda796f08eb5a1ec68264917a90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.deployment.sha }}
+          fetch-depth: 2
+
+      - name: Enviar las URL del sitemap
+        run: |
+          if git diff --quiet HEAD^ HEAD -- frontend; then
+            echo "Sin cambios en el frontend: no se avisa"
+            exit 0
+          fi
+          curl -fsS "https://$HOST/$KEY.txt" | grep -qx "$KEY"
+          curl -fsS "https://$HOST/sitemap.xml" | grep -oP '(?<=<loc>)[^<]+' \
+            | python3 -c 'import json,os,sys; print(json.dumps({"host": os.environ["HOST"], "key": os.environ["KEY"], "urlList": sys.stdin.read().split()}))' > body.json
+          cat body.json
+          curl -sS --fail-with-body -X POST https://api.indexnow.org/indexnow \
+            -H "Content-Type: application/json; charset=utf-8" -d @body.json -w "HTTP %{http_code}\n"

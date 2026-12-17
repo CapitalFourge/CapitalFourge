@@ -175,3 +175,58 @@ export function buildPageMetadata(page: PageSeo, locale: Locale): Metadata {
 export async function pageMetadata(key: PageKey): Promise<Metadata> {
   return buildPageMetadata(PAGES[key], await resolveLocale());
 }
+
+/** Área privada (requiere cuenta). Va aparte de PAGES: sin canónica, sin hreflang y fuera del sitemap. */
+export const PRIVATE_PAGES = {
+  dashboard: {
+    es: { title: "Resumen de tu cuenta", description: "Saldo, rendimiento y últimos movimientos de todos tus portafolios." },
+    en: { title: "Account overview", description: "Balance, performance and latest activity across all your portfolios." },
+  },
+  portfolios: {
+    es: { title: "Tus portafolios", description: "Crea, revisa y compara tus portafolios de inversión con dinero ficticio." },
+    en: { title: "Your portfolios", description: "Create, review and compare your play-money investment portfolios." },
+  },
+  portfolioDetail: {
+    es: { title: "Detalle del portafolio", description: "Posiciones, rendimiento y operaciones de uno de tus portafolios." },
+    en: { title: "Portfolio details", description: "Holdings, performance and trades of one of your portfolios." },
+  },
+  explorer: {
+    es: { title: "Explorar mercados", description: "Busca acciones, ETF, cripto, divisas y materias primas para operar en tus portafolios." },
+    en: { title: "Explore markets", description: "Find stocks, ETFs, crypto, forex and commodities to trade in your portfolios." },
+  },
+  transactions: {
+    es: { title: "Tus movimientos", description: "Historial de compras, ventas y depósitos de tus portafolios." },
+    en: { title: "Your activity", description: "History of purchases, sales and deposits in your portfolios." },
+  },
+  leaderboard: {
+    es: { title: "Ranking de la comunidad", description: "Compara tu rendimiento con el de otros usuarios de Capital Fourge." },
+    en: { title: "Community leaderboard", description: "Compare your performance with other Capital Fourge users." },
+  },
+  settings: {
+    es: { title: "Configuración de la cuenta", description: "Cambia tus datos, tus preferencias y la seguridad de tu cuenta." },
+    en: { title: "Account settings", description: "Change your details, preferences and account security." },
+  },
+  admin: {
+    es: { title: "Administración", description: "Herramientas internas para el equipo de Capital Fourge." },
+    en: { title: "Administration", description: "Internal tools for the Capital Fourge team." },
+  },
+} satisfies Record<string, Record<Locale, Copy>>;
+
+/** Título absoluto: la plantilla del layout raíz no llega a las rutas anidadas (/explorer/[symbol]). */
+function privateCopyMetadata({ title, description }: Copy): Metadata {
+  return { title: { absolute: `${title} | ${SITE_NAME}` }, description, robots: { index: false, follow: false } };
+}
+
+/** Para los layout.tsx del área privada. */
+export async function privateMetadata(key: keyof typeof PRIVATE_PAGES): Promise<Metadata> {
+  return privateCopyMetadata(PRIVATE_PAGES[key][await resolveLocale()]);
+}
+
+/** Página de un activo del explorador: el símbolo distingue un título de otro. */
+export async function assetMetadata(symbol: string): Promise<Metadata> {
+  const copy =
+    (await resolveLocale()) === "es"
+      ? { title: `${symbol}: precio y gráfico`, description: `Precio, gráfico e indicadores de ${symbol} para operar con dinero ficticio.` }
+      : { title: `${symbol}: price and chart`, description: `Price, chart and indicators for ${symbol} to trade with play money.` };
+  return privateCopyMetadata(copy);
+}
